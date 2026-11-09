@@ -20,9 +20,9 @@ services:
     container_name: finance-azurite-prod
     restart: "unless-stopped"
     ports:
-      - 10003:10000
-      - 10001:10001
-      - 10002:10002
+      - 10013:10000 # blob  (dev uses 10003)
+      - 10011:10001 # queue (dev uses 10001)
+      - 10012:10002 # table (dev uses 10002)
     volumes:
       - azurite-data-prod:/data
     networks:
