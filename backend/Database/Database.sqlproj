@@ -116,5 +116,6 @@
     <Build Include="dbo\Stored Procedures\usp_UpdateNotification.sql" />
     <Build Include="dbo\Stored Procedures\usp_MarkAllNotificationsRead.sql" />
     <Build Include="dbo\Stored Procedures\usp_DeleteNotification.sql" />
+    <Build Include="dbo\Stored Procedures\usp_DangerouslySeriouslyCautiouslyPurgeAllData.sql" />
   </ItemGroup>
 </Project>

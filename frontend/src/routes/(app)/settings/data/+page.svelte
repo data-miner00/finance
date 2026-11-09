@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { DownloadIcon } from '@lucide/svelte';
+	import { DownloadIcon, Trash2Icon } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
+	import ConfirmAlertDialog from '$lib/components/custom/table-common/confirm-alert-dialog.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input/index.js';
-	import { exportAllExpense, importExpenses } from '$lib/services';
+	import { deleteAllData, exportAllExpense, importExpenses } from '$lib/services';
 	import { appState } from '$lib/states.svelte';
 
 	onMount(() => {
@@ -33,6 +34,19 @@
 			toast.success('Imported successfully.');
 		} catch (e) {
 			toast.error('Failed to import. ' + e);
+		}
+	}
+
+	let isPurgeDialogOpen = $state(false);
+
+	async function purgeAllData() {
+		isPurgeDialogOpen = false;
+
+		try {
+			await deleteAllData();
+			toast.success('Deleted all data successfully.');
+		} catch (e) {
+			toast.error('Failed to delete all data. ' + e);
 		}
 	}
 </script>
@@ -64,3 +78,22 @@
 		</div>
 	</div>
 </section>
+
+<section class="mt-6 max-w-sm">
+	<h2 class="mb-1 text-lg font-semibold">All Data</h2>
+
+	<p class="mb-4 text-sm text-muted-foreground">Manage all data within the application.</p>
+
+	<Button variant="destructive" onclick={() => (isPurgeDialogOpen = true)}>
+		<Trash2Icon />
+		Purge All Data
+	</Button>
+</section>
+
+<ConfirmAlertDialog
+	bind:open={isPurgeDialogOpen}
+	title="Purge all data?"
+	description="This permanently deletes every account, expense, income, category, piggy bank, recurring action, tax, notification, setting and profile. This action cannot be undone."
+	confirmLabel="Purge"
+	onConfirm={purgeAllData}
+/>

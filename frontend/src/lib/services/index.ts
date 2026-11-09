@@ -11,3 +11,4 @@ export * from './recurringActionService';
 export * from './settingsDefaults';
 export * from './settingsService';
 export * from './taxService';
+export * from './dataManagementService';

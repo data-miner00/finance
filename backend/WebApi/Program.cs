@@ -80,6 +80,7 @@ namespace WebApi
                 };
             });
             builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddSingleton<DataManagementRepository>();
 
             builder.Services.AddHostedService<RecurrentActionService>();
 
