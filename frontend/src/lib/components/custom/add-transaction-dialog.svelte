@@ -65,7 +65,8 @@
 					currency,
 					location,
 					agentName,
-					accountId: accountId || undefined
+					accountId: accountId || undefined,
+					actionedAt: actionedAt?.toString()
 				});
 
 				name = '';

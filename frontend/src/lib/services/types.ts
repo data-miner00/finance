@@ -77,6 +77,7 @@ export interface CreateExpenseRequest {
 	location?: string | null;
 	receiptImage?: string | null;
 	agentName?: string;
+	actionedAt?: string;
 }
 
 export interface UpdateExpenseRequest extends CreateExpenseRequest {

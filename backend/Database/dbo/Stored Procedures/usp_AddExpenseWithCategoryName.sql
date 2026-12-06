@@ -12,7 +12,8 @@ CREATE PROCEDURE [dbo].[usp_AddExpenseWithCategoryName]
 	@Description NVARCHAR(255) = NULL,
 	@AgentName NVARCHAR(255) = NULL,
 	@AccountId UNIQUEIDENTIFIER = NULL,
-	@ReceiptImage NVARCHAR(255) = NULL
+	@ReceiptImage NVARCHAR(255) = NULL,
+	@ActionedAt DATETIME2(7) = NULL
 AS
 BEGIN
 	DECLARE @OutputTable TABLE (Id UNIQUEIDENTIFIER);
@@ -36,7 +37,8 @@ BEGIN
 		[Description],
 		[AgentName],
 		[AccountId],
-		[ReceiptImage]
+		[ReceiptImage],
+		[ActionedAt]
 	)
 	OUTPUT inserted.Id INTO @OutputTable
 	VALUES
@@ -49,7 +51,8 @@ BEGIN
 		@Description,
 		@AgentName,
 		@AccountId,
-		@ReceiptImage
+		@ReceiptImage,
+		ISNULL(@ActionedAt, GETDATE())
 	);
 
 	SELECT

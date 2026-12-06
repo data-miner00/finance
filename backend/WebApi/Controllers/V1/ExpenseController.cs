@@ -72,6 +72,7 @@ namespace WebApi.Controllers.V1
                 Location = request.Location,
                 ReceiptImage = request.ReceiptImage,
                 AgentName = request.AgentName,
+                ActionedAt = request.ActionedAt ?? default,
             };
 
             var createdExpense = await _repository.CreateAsync(expense, cancellationToken);

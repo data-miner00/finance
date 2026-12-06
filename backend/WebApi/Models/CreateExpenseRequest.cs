@@ -33,5 +33,7 @@ namespace WebApi.Models
 
         [StringLength(255)]
         public string? AgentName { get; set; }
+
+        public DateTime? ActionedAt { get; set; }
     }
 }

@@ -34,6 +34,10 @@ namespace Core.Repositories
                 string.IsNullOrEmpty(entity.AccountId) ? (Guid?)null : Guid.Parse(entity.AccountId),
                 DbType.Guid);
             parameters.Add("ReceiptImage", entity.ReceiptImage);
+            parameters.Add(
+                "ActionedAt",
+                entity.ActionedAt == default ? (DateTime?)null : entity.ActionedAt,
+                DbType.DateTime2);
 
             using var connection = this.connectionFactory.CreateConnection();
             var createdExpense = await connection.QuerySingleOrDefaultAsync<ExpenseDto>(
