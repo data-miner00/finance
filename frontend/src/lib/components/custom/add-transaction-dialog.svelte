@@ -63,8 +63,8 @@
 					categoryName,
 					amount,
 					currency,
-					location,
-					agentName,
+					location: location || undefined,
+					agentName: agentName || undefined,
 					accountId: accountId || undefined,
 					actionedAt: actionedAt?.toString()
 				});
