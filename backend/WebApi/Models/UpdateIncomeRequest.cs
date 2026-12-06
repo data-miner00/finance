@@ -21,5 +21,7 @@ namespace WebApi.Models
 
         [GuidString]
         public string? AccountId { get; set; }
+
+        public DateTime? ActionedAt { get; set; }
     }
 }

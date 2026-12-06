@@ -30,6 +30,10 @@ namespace Core.Repositories
                 "AccountId",
                 string.IsNullOrEmpty(entity.AccountId) ? (Guid?)null : Guid.Parse(entity.AccountId),
                 DbType.Guid);
+            parameters.Add(
+                "ActionedAt",
+                entity.ActionedAt == default ? (DateTime?)null : entity.ActionedAt,
+                DbType.DateTime2);
 
             using var connection = this.connectionFactory.CreateConnection();
             var createdIncome = await connection.QuerySingleOrDefaultAsync<IncomeDto>(
@@ -99,6 +103,7 @@ namespace Core.Repositories
                 "AccountId",
                 string.IsNullOrEmpty(entity.AccountId) ? (Guid?)null : Guid.Parse(entity.AccountId),
                 DbType.Guid);
+            parameters.Add("ActionedAt", entity.ActionedAt, DbType.DateTime2);
 
             using var connection = this.connectionFactory.CreateConnection();
             var updatedIncome = await connection.QuerySingleOrDefaultAsync<IncomeDto>(

@@ -8,7 +8,8 @@ CREATE PROCEDURE [dbo].[usp_AddIncome]
 	@Amount MONEY,
 	@Currency NCHAR(3),
 	@Description NVARCHAR(255) = NULL,
-	@AccountId UNIQUEIDENTIFIER = NULL
+	@AccountId UNIQUEIDENTIFIER = NULL,
+	@ActionedAt DATETIME2(7) = NULL
 AS
 BEGIN
 	DECLARE @OutputTable TABLE (Id UNIQUEIDENTIFIER);
@@ -20,7 +21,8 @@ BEGIN
 		[Amount],
 		[Currency],
 		[Description],
-		[AccountId]
+		[AccountId],
+		[ActionedAt]
 	)
 	OUTPUT inserted.Id INTO @OutputTable
 	VALUES
@@ -29,7 +31,8 @@ BEGIN
 		@Amount,
 		@Currency,
 		@Description,
-		@AccountId
+		@AccountId,
+		ISNULL(@ActionedAt, GETDATE())
 	);
 
 	SELECT

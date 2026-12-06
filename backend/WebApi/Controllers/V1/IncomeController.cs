@@ -45,6 +45,7 @@ namespace WebApi.Controllers.V1
                 Amount = request.Amount,
                 Currency = request.Currency,
                 AccountId = request.AccountId,
+                ActionedAt = request.ActionedAt ?? default,
             };
 
             var createdIncome = await _repository.CreateAsync(income, cancellationToken);
@@ -65,6 +66,7 @@ namespace WebApi.Controllers.V1
             income.Amount = request.Amount;
             income.Currency = request.Currency;
             income.AccountId = request.AccountId;
+            income.ActionedAt = request.ActionedAt ?? income.ActionedAt;
 
             var updated = await _repository.UpdateAsync(income, cancellationToken);
             return this.Ok(updated);

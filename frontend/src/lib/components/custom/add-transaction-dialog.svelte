@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { type CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
+	import { type CalendarDate } from '@internationalized/date';
 	import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from '@lucide/svelte';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
+	import DatePicker from '$lib/components/custom/date-picker.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
-	import Calendar from '$lib/components/ui/calendar/calendar.svelte';
 	import * as Command from '$lib/components/ui/command/index.js';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -24,7 +23,6 @@
 
 	let tab = $state<'expense' | 'income'>('expense');
 
-	let isCalendarPopoverOpen = $state(false);
 	let name = $state('');
 	let description = $state<string>();
 	let categoryName = $state('');
@@ -46,7 +44,8 @@
 					description,
 					amount,
 					currency,
-					accountId: accountId || undefined
+					accountId: accountId || undefined,
+					actionedAt: actionedAt?.toString()
 				});
 
 				name = '';
@@ -54,6 +53,7 @@
 				amount = 0;
 				currency = appState.settings.defaultCurrency;
 				accountId = '';
+				actionedAt = undefined;
 
 				appState.incomes = [...appState.incomes, income];
 			} else {
@@ -350,29 +350,7 @@
 
 							<div class="grid gap-3">
 								<Label for={`${id}-date`}>Actioned Date</Label>
-								<Popover.Root bind:open={isCalendarPopoverOpen}>
-									<Popover.Trigger id={`${id}-date`}>
-										{#snippet child({ props })}
-											<Button {...props} variant="outline" class="justify-between font-normal">
-												{actionedAt
-													? actionedAt.toDate(getLocalTimeZone()).toLocaleDateString()
-													: 'Select date'}
-												<ChevronDownIcon />
-											</Button>
-										{/snippet}
-									</Popover.Trigger>
-									<Popover.Content class="w-auto overflow-hidden p-0" align="start">
-										<Calendar
-											type="single"
-											bind:value={actionedAt}
-											captionLayout="dropdown"
-											onValueChange={() => {
-												isCalendarPopoverOpen = false;
-											}}
-											maxValue={today(getLocalTimeZone())}
-										/>
-									</Popover.Content>
-								</Popover.Root>
+								<DatePicker id={`${id}-date`} bind:value={actionedAt} />
 							</div>
 							<div class="grid gap-3">
 								<Label for="agentName-1">Agent</Label>
@@ -481,6 +459,10 @@
 								{/each}
 							</Select.Content>
 						</Select.Root>
+					</div>
+					<div class="grid gap-3">
+						<Label for={`${id}-date-2`}>Actioned Date</Label>
+						<DatePicker id={`${id}-date-2`} bind:value={actionedAt} />
 					</div>
 				</Tabs.Content>
 			</Tabs.Root>

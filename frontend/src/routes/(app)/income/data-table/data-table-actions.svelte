@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { type CalendarDate, parseDate } from '@internationalized/date';
 	import { toast } from 'svelte-sonner';
 
+	import DatePicker from '$lib/components/custom/date-picker.svelte';
 	import ConfirmAlertDialog from '$lib/components/custom/table-common/confirm-alert-dialog.svelte';
 	import RowActionsMenu from '$lib/components/custom/table-common/row-actions-menu.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
@@ -20,6 +22,8 @@
 	let amount = $state(0);
 	let currency = $state('');
 	let accountId = $state('');
+	let actionedAt = $state<CalendarDate>();
+	let originalActionedDate = '';
 
 	function openEditDialog() {
 		const item = appState.incomes.find((i) => i.id === id);
@@ -28,17 +32,22 @@
 		amount = item.amount;
 		currency = item.currency;
 		accountId = item.accountId ?? '';
+		originalActionedDate = item.actionedAt.slice(0, 10);
+		actionedAt = parseDate(originalActionedDate);
 		isEditDialogOpen = true;
 	}
 
 	async function saveIncome(event: Event) {
 		event.preventDefault();
+		// Send the date only when it changed, so an unchanged income keeps its time of day.
+		const pickedDate = actionedAt?.toString();
 		try {
 			const updated = await updateIncome(id, {
 				name,
 				amount,
 				currency,
-				accountId: accountId || undefined
+				accountId: accountId || undefined,
+				actionedAt: pickedDate !== originalActionedDate ? pickedDate : undefined
 			});
 			appState.incomes = appState.incomes.map((i) => (i.id === id ? updated : i));
 			isEditDialogOpen = false;
@@ -116,6 +125,10 @@
 							{/each}
 						</Select.Content>
 					</Select.Root>
+				</div>
+				<div class="grid gap-3">
+					<Label for="edit-actioned-at">Actioned Date</Label>
+					<DatePicker id="edit-actioned-at" bind:value={actionedAt} />
 				</div>
 			</div>
 			<Dialog.Footer>

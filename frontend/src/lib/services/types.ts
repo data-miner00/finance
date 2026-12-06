@@ -100,6 +100,7 @@ export interface CreateIncomeRequest {
 	amount: number;
 	currency: string;
 	accountId?: string | null;
+	actionedAt?: string;
 }
 
 export interface UpdateIncomeRequest extends CreateIncomeRequest {}
