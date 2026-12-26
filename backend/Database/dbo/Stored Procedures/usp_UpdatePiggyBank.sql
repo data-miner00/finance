@@ -8,6 +8,7 @@ CREATE PROCEDURE [dbo].[usp_UpdatePiggyBank]
     @Name NVARCHAR(50),
     @Amount MONEY,
     @Target MONEY,
+    @Currency NCHAR(3),
     @Deadline DATETIME2(7) = NULL,
     @Description NVARCHAR(255) = NULL
 AS
@@ -20,6 +21,7 @@ BEGIN
         [Name] = @Name,
         [Amount] = @Amount,
         [Target] = @Target,
+        [Currency] = @Currency,
         [Deadline] = @Deadline,
         [Description] = @Description
     OUTPUT inserted.Id INTO @OutputTable
@@ -31,6 +33,7 @@ BEGIN
         p.[Description],
         p.[Amount],
         p.[Target],
+        p.[Currency],
         p.[Deadline],
         p.[CreatedAt],
         p.[UpdatedAt]

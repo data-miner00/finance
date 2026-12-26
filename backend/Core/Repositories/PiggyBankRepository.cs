@@ -25,6 +25,7 @@ namespace Core.Repositories
             parameters.Add("Name", entity.Name);
             parameters.Add("Amount", entity.Amount);
             parameters.Add("Target", entity.Target);
+            parameters.Add("Currency", entity.Currency);
             parameters.Add("Description", entity.Description);
             parameters.Add("Deadline", entity.Deadline);
 
@@ -56,7 +57,7 @@ namespace Core.Repositories
             cancellationToken.ThrowIfCancellationRequested();
 
             var command = new CommandDefinition(
-                "SELECT [Id], [Name], [Description], [Amount], [Target], [Deadline], [CreatedAt], [UpdatedAt] FROM PiggyBanks;");
+                "SELECT [Id], [Name], [Description], [Amount], [Target], [Currency], [Deadline], [CreatedAt], [UpdatedAt] FROM PiggyBanks;");
 
             using var connection = this.connectionFactory.CreateConnection();
             var dtos = await connection.QueryAsync<PiggyBankDto>(command);
@@ -72,7 +73,7 @@ namespace Core.Repositories
                 return null;
             }
 
-            var query = "SELECT [Id], [Name], [Description], [Amount], [Target], [Deadline], [CreatedAt], [UpdatedAt] FROM [dbo].[PiggyBanks] WHERE [Id] = @Id;";
+            var query = "SELECT [Id], [Name], [Description], [Amount], [Target], [Currency], [Deadline], [CreatedAt], [UpdatedAt] FROM [dbo].[PiggyBanks] WHERE [Id] = @Id;";
 
             using var connection = this.connectionFactory.CreateConnection();
             var dto = await connection.QueryFirstOrDefaultAsync<PiggyBankDto>(query, new { Id = guid });
@@ -89,6 +90,7 @@ namespace Core.Repositories
             parameters.Add("Name", entity.Name);
             parameters.Add("Amount", entity.Amount);
             parameters.Add("Target", entity.Target);
+            parameters.Add("Currency", entity.Currency);
             parameters.Add("Deadline", entity.Deadline);
             parameters.Add("Description", entity.Description);
 

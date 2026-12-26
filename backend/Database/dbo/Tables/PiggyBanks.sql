@@ -4,6 +4,7 @@
     [Description] NVARCHAR (255)   NULL,
     [Amount]      MONEY            CONSTRAINT [DF_PiggyBanks_Amount] DEFAULT ((0.00)) NOT NULL,
     [Target]      MONEY            NOT NULL,
+    [Currency]    NCHAR (3)        CONSTRAINT [DF_PiggyBanks_Currency] DEFAULT ('MYR') NOT NULL,
     [Deadline]    DATETIME2 (7)    NULL,
     [CreatedAt]   DATETIME2 (7)    CONSTRAINT [DF_PiggyBanks_CreatedAt] DEFAULT (getdate()) NOT NULL,
     [UpdatedAt]   DATETIME2 (7)    CONSTRAINT [DF_PiggyBanks_UpdatedAt] DEFAULT (getdate()) NOT NULL,

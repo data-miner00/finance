@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 
+	import CurrencySelect from '$lib/components/custom/currency/currency-select.svelte';
 	import ConfirmAlertDialog from '$lib/components/custom/table-common/confirm-alert-dialog.svelte';
 	import RowActionsMenu from '$lib/components/custom/table-common/row-actions-menu.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
@@ -17,6 +18,9 @@
 	let name = $state('');
 	let amount = $state(0);
 	let target = $state(0);
+	let currency = $state('');
+	let description = $state<string | null>();
+	let deadline = $state<string | null>();
 
 	function openEditDialog() {
 		const item = appState.piggyBanks.find((p) => p.id === id);
@@ -24,13 +28,23 @@
 		name = item.name;
 		amount = item.amount;
 		target = item.target;
+		currency = item.currency;
+		description = item.description;
+		deadline = item.deadline;
 		isEditDialogOpen = true;
 	}
 
 	async function savePiggy(event: Event) {
 		event.preventDefault();
 		try {
-			const updated = await updatePiggyBank(id, { name, amount, target });
+			const updated = await updatePiggyBank(id, {
+				name,
+				amount,
+				target,
+				currency,
+				description,
+				deadline
+			});
 			appState.piggyBanks = appState.piggyBanks.map((p) => (p.id === id ? updated : p));
 			isEditDialogOpen = false;
 			toast.success('Piggy bank updated successfully.');
@@ -66,7 +80,7 @@
 		<Dialog.Content class="sm:max-w-lg">
 			<Dialog.Header>
 				<Dialog.Title>Edit Piggy Bank</Dialog.Title>
-				<Dialog.Description>Update name, amount, and target.</Dialog.Description>
+				<Dialog.Description>Update name, amount, target, and currency.</Dialog.Description>
 			</Dialog.Header>
 			<div class="grid gap-4">
 				<div class="grid gap-3">
@@ -80,6 +94,10 @@
 				<div class="grid gap-3">
 					<Label for="edit-target">Target</Label>
 					<Input id="edit-target" name="target" type="number" step="0.01" bind:value={target} />
+				</div>
+				<div class="grid gap-3">
+					<Label for="edit-currency">Currency</Label>
+					<CurrencySelect id="edit-currency" bind:value={currency} />
 				</div>
 			</div>
 			<Dialog.Footer>

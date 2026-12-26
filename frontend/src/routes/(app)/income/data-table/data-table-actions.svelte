@@ -2,6 +2,7 @@
 	import { type CalendarDate, parseDate } from '@internationalized/date';
 	import { toast } from 'svelte-sonner';
 
+	import CurrencySelect from '$lib/components/custom/currency/currency-select.svelte';
 	import DatePicker from '$lib/components/custom/date-picker.svelte';
 	import ConfirmAlertDialog from '$lib/components/custom/table-common/confirm-alert-dialog.svelte';
 	import RowActionsMenu from '$lib/components/custom/table-common/row-actions-menu.svelte';
@@ -10,7 +11,6 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
-	import { CURRENCIES, CURRENCY_LABELS, type CurrencyCode } from '$lib/constants/currencies';
 	import { deleteIncome, updateIncome } from '$lib/services';
 	import { appState } from '$lib/states.svelte';
 
@@ -97,18 +97,7 @@
 				</div>
 				<div class="grid gap-3">
 					<Label for="edit-currency">Currency</Label>
-					<Select.Root type="single" name="currency" bind:value={currency}>
-						<Select.Trigger id="edit-currency" class="w-full">
-							{CURRENCY_LABELS[currency as CurrencyCode] ?? currency}
-						</Select.Trigger>
-						<Select.Content>
-							{#each CURRENCIES as code (code)}
-								<Select.Item value={code} label={CURRENCY_LABELS[code]}>
-									{CURRENCY_LABELS[code]}
-								</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
+					<CurrencySelect id="edit-currency" bind:value={currency} />
 				</div>
 				<div class="grid gap-3">
 					<Label for="edit-account">Account</Label>

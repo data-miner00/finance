@@ -15,6 +15,8 @@ namespace Core.Dtos
 
         public decimal Target { get; set; }
 
+        public string Currency { get; set; }
+
         public DateTime? Deadline { get; set; }
 
         public override PiggyBank ToModel()
@@ -26,6 +28,7 @@ namespace Core.Dtos
                 Description = Description,
                 Amount = Amount,
                 Target = Target,
+                Currency = Currency,
                 Deadline = Deadline,
                 CreatedAt = CreatedAt,
                 UpdatedAt = UpdatedAt,

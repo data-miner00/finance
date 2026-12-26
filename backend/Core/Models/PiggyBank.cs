@@ -14,7 +14,7 @@ namespace Core.Models
 
         public decimal Target { get; set; }
 
-        public string? Currency { get; set; }
+        public string Currency { get; set; }
 
         public DateTime? Deadline { get; set; }
     }

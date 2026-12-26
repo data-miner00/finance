@@ -1,5 +1,6 @@
 import type { ColumnDef } from '@tanstack/table-core';
 
+import { formatCurrency } from '$lib';
 import DataTableSortButton from '$lib/components/custom/table-common/data-table-sort-button.svelte';
 import { renderComponent } from '$lib/components/ui/data-table';
 import type { PiggyBank } from '$lib/services/types';
@@ -27,9 +28,7 @@ export const columns: ColumnDef<PiggyBank>[] = [
 	{
 		header: 'Target Amount',
 		accessorFn: (row) =>
-			row.amount.toLocaleString('en-MY', { style: 'currency', currency: 'MYR' }) +
-			' / ' +
-			row.target.toLocaleString('en-MY', { style: 'currency', currency: 'MYR' })
+			`${formatCurrency(row.amount, row.currency)} / ${formatCurrency(row.target, row.currency)}`
 	},
 	{
 		header: 'Status',

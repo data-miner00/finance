@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
+	import CurrencySelect from '$lib/components/custom/currency/currency-select.svelte';
 	import DatePicker from '$lib/components/custom/date-picker.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
 	import * as Command from '$lib/components/ui/command/index.js';
@@ -13,7 +14,6 @@
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { CURRENCIES, CURRENCY_LABELS, type CurrencyCode } from '$lib/constants/currencies';
 	import { refreshNotifications } from '$lib/notifications';
 	import { categoryNameExists, createCategory, createExpense, createIncome } from '$lib/services';
 	import { appState } from '$lib/states.svelte';
@@ -28,7 +28,8 @@
 	let categoryName = $state('');
 	let categorySearch = $state('');
 	let amount = $state(0);
-	let currency = $state(appState.settings.defaultCurrency);
+	let pickedCurrency = $state('');
+	let currency = $derived(pickedCurrency || appState.settings.defaultCurrency);
 	let location = $state('');
 	let actionedAt = $state<CalendarDate>();
 	let agentName = $state('');
@@ -51,7 +52,7 @@
 				name = '';
 				description = undefined;
 				amount = 0;
-				currency = appState.settings.defaultCurrency;
+				pickedCurrency = '';
 				accountId = '';
 				actionedAt = undefined;
 
@@ -74,7 +75,7 @@
 				categoryName = '';
 				accountId = '';
 				amount = 0;
-				currency = appState.settings.defaultCurrency;
+				pickedCurrency = '';
 				location = '';
 				actionedAt = undefined;
 				agentName = '';
@@ -291,18 +292,10 @@
 						<div class="grid gap-4">
 							<div class="grid gap-3">
 								<Label for="currency-1">Currency</Label>
-								<Select.Root type="single" name="currency" bind:value={currency}>
-									<Select.Trigger id="currency-1" class="w-full">
-										{CURRENCY_LABELS[currency as CurrencyCode] ?? currency}
-									</Select.Trigger>
-									<Select.Content>
-										{#each CURRENCIES as code (code)}
-											<Select.Item value={code} label={CURRENCY_LABELS[code]}>
-												{CURRENCY_LABELS[code]}
-											</Select.Item>
-										{/each}
-									</Select.Content>
-								</Select.Root>
+								<CurrencySelect
+									id="currency-1"
+									bind:value={() => currency, (picked) => (pickedCurrency = picked)}
+								/>
 							</div>
 							<div class="grid gap-3">
 								<Label for="location-1">Location</Label>
@@ -431,18 +424,10 @@
 					</div>
 					<div class="grid gap-3">
 						<Label for="currency-2">Currency</Label>
-						<Select.Root type="single" name="currency" bind:value={currency}>
-							<Select.Trigger id="currency-2" class="w-full">
-								{CURRENCY_LABELS[currency as CurrencyCode] ?? currency}
-							</Select.Trigger>
-							<Select.Content>
-								{#each CURRENCIES as code (code)}
-									<Select.Item value={code} label={CURRENCY_LABELS[code]}>
-										{CURRENCY_LABELS[code]}
-									</Select.Item>
-								{/each}
-							</Select.Content>
-						</Select.Root>
+						<CurrencySelect
+							id="currency-2"
+							bind:value={() => currency, (picked) => (pickedCurrency = picked)}
+						/>
 					</div>
 					<div class="grid gap-3">
 						<Label for="account-2">Account</Label>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 
+	import CurrencySelect from '$lib/components/custom/currency/currency-select.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -11,6 +12,8 @@
 	let name = $state('');
 	let amount = $state(0);
 	let target = $state(0);
+	let pickedCurrency = $state('');
+	let currency = $derived(pickedCurrency || appState.settings.defaultCurrency);
 	let description = $state('');
 	let deadline = $state('');
 
@@ -20,6 +23,7 @@
 				name,
 				amount,
 				target,
+				currency,
 				description: description || undefined,
 				deadline: deadline || undefined
 			});
@@ -29,6 +33,7 @@
 			name = '';
 			amount = 0;
 			target = 0;
+			pickedCurrency = '';
 			description = '';
 			deadline = '';
 
@@ -76,6 +81,13 @@
 						type="number"
 						step="0.01"
 						bind:value={target}
+					/>
+				</div>
+				<div class="grid gap-3">
+					<Label for="currency-1">Currency</Label>
+					<CurrencySelect
+						id="currency-1"
+						bind:value={() => currency, (picked) => (pickedCurrency = picked)}
 					/>
 				</div>
 				<div class="grid gap-3">

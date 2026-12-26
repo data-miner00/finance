@@ -110,7 +110,7 @@ export interface PiggyBank extends EntityBase {
 	description?: string | null;
 	amount: number;
 	target: number;
-	currency?: string | null;
+	currency: string;
 	deadline?: string | null;
 }
 
@@ -119,7 +119,7 @@ export interface CreatePiggyBankRequest {
 	description?: string | null;
 	amount: number;
 	target: number;
-	currency?: string | null;
+	currency: string;
 	deadline?: string | null;
 }
 
