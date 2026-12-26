@@ -78,3 +78,15 @@ export function calculatePercentageChange(current: number, previous: number): nu
 	// previous flips the sign and reports the direction backwards.
 	return ((current - previous) / Math.abs(previous)) * 100;
 }
+
+export function getTrendDescription(
+	percentChange: number,
+	period: string
+): { direction: 'up' | 'down'; text: string } {
+	if (percentChange > 0) {
+		return { direction: 'up', text: `Up ${Math.abs(percentChange).toFixed(1)}% ${period}` };
+	} else if (percentChange < 0) {
+		return { direction: 'down', text: `Down ${Math.abs(percentChange).toFixed(1)}% ${period}` };
+	}
+	return { direction: 'up', text: `No change ${period}` };
+}

@@ -5,6 +5,7 @@
 	import { BarChart } from 'layerchart';
 
 	import { formatCurrency } from '$lib';
+	import CurrencyTooltip from '$lib/components/custom/currency/currency-tooltip.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Chart from '$lib/components/ui/chart/index.js';
 
@@ -15,15 +16,19 @@
 
 	type Props = {
 		chartData: ChartData[];
+		currency: string;
 	};
 
-	let { chartData }: Props = $props();
+	let { chartData, currency }: Props = $props();
 	const chartConfig = {
 		netIncome: { label: 'Net Income' }
 	} satisfies Chart.ChartConfig;
+	// Also set as the domain, or the chart hands out colors in the order they first appear.
+	const barColors = ['var(--chart-1)', 'var(--chart-2)'];
 
 	let firstMonth = $derived(chartData[0]?.month);
 	let lastMonth = $derived(chartData[chartData.length - 1]?.month);
+	let previousMonth = $derived(chartData.at(-2)?.month);
 	let hasTrend = $derived(chartData.length >= 2);
 	// Net income can cross zero, so a currency delta is more meaningful here than a % change
 	let change = $derived(
@@ -36,7 +41,9 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title>Monthly Net Income</Card.Title>
-		<Card.Description>{firstMonth} - {lastMonth}</Card.Description>
+		<Card.Description>
+			{chartData.length ? `${firstMonth} - ${lastMonth}` : 'No data'}
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<Chart.Container config={chartConfig}>
@@ -55,10 +62,11 @@
 				data={chartData}
 				xScale={scaleBand().padding(0.25)}
 				x="month"
-				y="netIncome"
+				series={[{ key: 'netIncome', label: 'Net Income' }]}
 				yNice={4}
 				yBaseline={0}
-				cRange={['var(--chart-1)', 'var(--chart-2)']}
+				cDomain={barColors}
+				cRange={barColors}
 				c={(d) => (d.netIncome > 0 ? 'var(--chart-1)' : 'var(--chart-2)')}
 				axis={false}
 				props={{
@@ -68,7 +76,7 @@
 				}}
 			>
 				{#snippet tooltip()}
-					<Chart.Tooltip hideLabel hideIndicator nameKey="netIncome" />
+					<CurrencyTooltip {currency} />
 				{/snippet}
 			</BarChart>
 		</Chart.Container>
@@ -80,13 +88,15 @@
 					{#if !hasTrend}
 						Net income (income minus expenses) by month
 					{:else if change >= 0}
-						Up {formatCurrency(Math.abs(change))} vs last month <TrendingUpIcon class="size-4" />
+						Up {formatCurrency(Math.abs(change), currency)} vs {previousMonth}
+						<TrendingUpIcon class="size-4" />
 					{:else}
-						Down {formatCurrency(Math.abs(change))} vs last month <TrendingDownIcon class="size-4" />
+						Down {formatCurrency(Math.abs(change), currency)} vs {previousMonth}
+						<TrendingDownIcon class="size-4" />
 					{/if}
 				</div>
 				<div class="flex items-center gap-2 leading-none text-muted-foreground">
-					Showing net income for {chartData.length}
+					Showing {currency} net income for {chartData.length}
 					{chartData.length === 1 ? 'month' : 'months'}
 				</div>
 			</div>

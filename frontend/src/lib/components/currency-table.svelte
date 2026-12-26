@@ -2,16 +2,8 @@
 	import { formatCurrency, isCurrentMonth } from '$lib';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Table from '$lib/components/ui/table/index.js';
-	import { defaultAndRecentCurrencies, netByCurrency } from '$lib/currency';
-	import { appState } from '$lib/states.svelte';
-
-	let currencies = $derived(
-		defaultAndRecentCurrencies(
-			[...appState.expenses, ...appState.incomes],
-			appState.settings.defaultCurrency,
-			new Date()
-		)
-	);
+	import { netByCurrency } from '$lib/currency';
+	import { appState, currenciesInUse } from '$lib/states.svelte';
 
 	let rows = $derived(
 		netByCurrency(
@@ -19,7 +11,7 @@
 			appState.expenses.filter((expense) =>
 				isCurrentMonth(expense.actionedAt ?? expense.createdAt)
 			),
-			currencies
+			currenciesInUse(new Date())
 		)
 	);
 </script>

@@ -4,6 +4,7 @@
 	import { LineChart } from 'layerchart';
 
 	import { formatCurrency } from '$lib';
+	import CurrencyTooltip from '$lib/components/custom/currency/currency-tooltip.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Chart from '$lib/components/ui/chart/index.js';
 
@@ -14,9 +15,10 @@
 
 	type Props = {
 		chartData: ChartData[];
+		currency: string;
 	};
 
-	let { chartData }: Props = $props();
+	let { chartData, currency }: Props = $props();
 
 	const chartConfig = {
 		cumulative: { label: 'Cumulative Income', color: 'var(--chart-1)' }
@@ -30,7 +32,9 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title>Cumulative Income (YTD)</Card.Title>
-		<Card.Description>{firstMonth} - {lastMonth}</Card.Description>
+		<Card.Description>
+			{chartData.length ? `${firstMonth} - ${lastMonth}` : 'No data'}
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<Chart.Container config={chartConfig}>
@@ -49,7 +53,7 @@
 				}}
 			>
 				{#snippet tooltip()}
-					<Chart.Tooltip hideLabel />
+					<CurrencyTooltip {currency} />
 				{/snippet}
 			</LineChart>
 		</Chart.Container>
@@ -58,7 +62,7 @@
 		<div class="flex w-full items-start gap-2 text-sm">
 			<div class="grid gap-2">
 				<div class="flex items-center gap-2 leading-none font-medium">
-					{formatCurrency(ytdTotal)} earned year-to-date
+					{formatCurrency(ytdTotal, currency)} earned year-to-date
 				</div>
 				<div class="flex items-center gap-2 leading-none text-muted-foreground">
 					Running total across {chartData.length}

@@ -2,11 +2,16 @@
 	import { type RowSelectionState } from '@tanstack/table-core';
 	import { onMount } from 'svelte';
 
-	import { calculatePercentageChange, formatCurrency } from '$lib';
+	import { isCurrentMonth, isLastMonth } from '$lib';
+	import CurrencyPanels from '$lib/components/custom/currency/currency-panels.svelte';
+	import CurrencySwitcher from '$lib/components/custom/currency/currency-switcher.svelte';
+	import MissingRatesWarning from '$lib/components/custom/currency/missing-rates-warning.svelte';
+	import MoneyTrendCard from '$lib/components/custom/currency/money-trend-card.svelte';
 	import DataTable from '$lib/components/data-table-revamp.svelte';
 	import StatCard from '$lib/components/stat-card.svelte';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { appState } from '$lib/states.svelte';
+	import { convertRecords, exchangeRatesFor, netByCurrency, totalInCurrency } from '$lib/currency';
+	import { appState, currenciesInUse } from '$lib/states.svelte';
 
 	import CumulativeIncome from './charts/cumulative-income.svelte';
 	import MonthlyDistribution from './charts/monthly-distribution.svelte';
@@ -19,18 +24,6 @@
 		appState.pageTitle = 'Incomes';
 		appState.currentPage = 'income';
 	});
-
-	function getTrendDescription(
-		percentChange: number,
-		period: string
-	): { direction: 'up' | 'down'; text: string } {
-		if (percentChange > 0) {
-			return { direction: 'up', text: `Up ${Math.abs(percentChange).toFixed(1)}% ${period}` };
-		} else if (percentChange < 0) {
-			return { direction: 'down', text: `Down ${Math.abs(percentChange).toFixed(1)}% ${period}` };
-		}
-		return { direction: 'up', text: `No change ${period}` };
-	}
 
 	function getTrendDescriptionPercentagePoints(
 		pointChange: number,
@@ -68,8 +61,31 @@
 			});
 	}
 
-	let monthlyIncome = $derived(groupByMonth(appState.incomes));
-	let monthlyExpenses = $derived(groupByMonth(appState.expenses));
+	const now = new Date();
+	const currentMonthKey = monthKeyOf(now);
+	const lastMonthKey = monthKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+
+	let defaultCurrency = $derived(appState.settings.defaultCurrency);
+	let exchangeRates = $derived(appState.settings.exchangeRates);
+	let currencies = $derived(currenciesInUse(now));
+
+	let pickedCurrency = $state('');
+	let chartCurrency = $derived(
+		currencies.includes(pickedCurrency) ? pickedCurrency : currencies[0]
+	);
+	let monthlyIncome = $derived(
+		groupByMonth(appState.incomes.filter((income) => income.currency === chartCurrency))
+	);
+	let monthlyExpenses = $derived(
+		groupByMonth(appState.expenses.filter((expense) => expense.currency === chartCurrency))
+	);
+
+	let convertedMonthlyIncome = $derived(
+		groupByMonth(convertRecords(appState.incomes, exchangeRates, defaultCurrency))
+	);
+	let convertedMonthlyExpenses = $derived(
+		groupByMonth(convertRecords(appState.expenses, exchangeRates, defaultCurrency))
+	);
 
 	// TODO: Last 6 month
 	let monthlyNetIncome = $derived.by(() => {
@@ -91,10 +107,10 @@
 
 	// TODO: Last 6 month
 	let monthlySavingsRate = $derived.by(() =>
-		monthlyIncome
+		convertedMonthlyIncome
 			.filter((income) => income.total > 0)
 			.map((income) => {
-				const expense = monthlyExpenses.find((e) => e.monthKey === income.monthKey);
+				const expense = convertedMonthlyExpenses.find((e) => e.monthKey === income.monthKey);
 				const savingsRate = ((income.total - (expense?.total ?? 0)) / income.total) * 100;
 				return { month: income.month, savingsRate: Math.max(0, Math.round(savingsRate * 10) / 10) };
 			})
@@ -108,50 +124,45 @@
 		return buckets.find((bucket) => bucket.monthKey === monthKey)?.total ?? 0;
 	}
 
-	function getMonthlyAverageForYear(items: { actionedAt: string; amount: number }[], year: number) {
-		const filtered = items.filter((item) => new Date(item.actionedAt).getFullYear() === year);
-		if (filtered.length === 0) return 0;
-
-		const total = filtered.reduce((sum, item) => sum + item.amount, 0);
-		return Math.round((total / 12) * 100) / 100;
+	function getMonthlyAverageForYear(currency: string, year: number): number {
+		const inYear = appState.incomes.filter(
+			(income) => new Date(income.actionedAt).getFullYear() === year
+		);
+		return Math.round((totalInCurrency(inYear, currency) / 12) * 100) / 100;
 	}
 
-	const now = new Date();
-	const currentMonthKey = monthKeyOf(now);
-	const lastMonthKey = monthKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+	function getMonthTotalsInCurrency(currency: string, isInMonth: (date: string) => boolean) {
+		const [totals] = netByCurrency(
+			appState.incomes.filter((income) => isInMonth(income.actionedAt)),
+			appState.expenses.filter((expense) => isInMonth(expense.actionedAt)),
+			[currency]
+		);
+		return totals;
+	}
 
-	// Average monthly income, this year vs last year
-	let averageIncomePerMonth = $derived(
-		getMonthlyAverageForYear(appState.incomes, now.getFullYear())
+	function getSavingsRate(monthKey: string): number {
+		const income = getMonthTotal(convertedMonthlyIncome, monthKey);
+		if (income <= 0) return 0;
+		const expense = getMonthTotal(convertedMonthlyExpenses, monthKey);
+		return Math.round(((income - expense) / income) * 1000) / 10;
+	}
+
+	let savingsRateThisMonth = $derived(getSavingsRate(currentMonthKey));
+	let savingsRateLastMonth = $derived(getSavingsRate(lastMonthKey));
+
+	let incomeMonthKeys = $derived(
+		new Set(appState.incomes.map((income) => monthKeyOf(new Date(income.actionedAt))))
 	);
-	let averageIncomePerMonthLastYear = $derived(
-		getMonthlyAverageForYear(appState.incomes, now.getFullYear() - 1)
+	let savingsRateRecords = $derived([
+		...appState.incomes,
+		...appState.expenses.filter((expense) =>
+			incomeMonthKeys.has(monthKeyOf(new Date(expense.actionedAt)))
+		)
+	]);
+	let { usedRates, missingCurrencies } = $derived(
+		exchangeRatesFor(savingsRateRecords, exchangeRates, defaultCurrency)
 	);
-
-	// Total income, this month vs last month
-	let totalIncomeThisMonth = $derived(getMonthTotal(monthlyIncome, currentMonthKey));
-	let totalIncomeLastMonth = $derived(getMonthTotal(monthlyIncome, lastMonthKey));
-
-	let totalExpenseThisMonth = $derived(getMonthTotal(monthlyExpenses, currentMonthKey));
-	let totalExpenseLastMonth = $derived(getMonthTotal(monthlyExpenses, lastMonthKey));
-
-	// Net income, this month vs last month
-	let netIncomeThisMonth = $derived(totalIncomeThisMonth - totalExpenseThisMonth);
-	let netIncomeLastMonth = $derived(totalIncomeLastMonth - totalExpenseLastMonth);
-
-	// Savings rate, this month vs last month
-	let savingsRateThisMonth = $derived(
-		totalIncomeThisMonth > 0
-			? Math.round(((totalIncomeThisMonth - totalExpenseThisMonth) / totalIncomeThisMonth) * 1000) /
-					10
-			: 0
-	);
-	let savingsRateLastMonth = $derived(
-		totalIncomeLastMonth > 0
-			? Math.round(((totalIncomeLastMonth - totalExpenseLastMonth) / totalIncomeLastMonth) * 1000) /
-					10
-			: 0
-	);
+	let usesManyCurrencies = $derived(currencies.length > 1);
 
 	// Cumulative income for the current year (YTD running total)
 	let cumulativeIncome = $derived.by(() => {
@@ -183,81 +194,58 @@
 		</div>
 	</div>
 
-	<div
-		class="grid grid-cols-2 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:grid-cols-4 lg:px-6 dark:*:data-[slot=card]:bg-card"
-	>
-		<StatCard
-			description="Average monthly income"
-			value={formatCurrency(averageIncomePerMonth)}
-			trendDirection={getTrendDescription(
-				calculatePercentageChange(averageIncomePerMonth, averageIncomePerMonthLastYear),
-				'this year'
-			).direction}
-			badgeText="{calculatePercentageChange(averageIncomePerMonth, averageIncomePerMonthLastYear) >
-			0
-				? '+'
-				: ''}{calculatePercentageChange(
-				averageIncomePerMonth,
-				averageIncomePerMonthLastYear
-			).toFixed(1)}%"
-			footerText={getTrendDescription(
-				calculatePercentageChange(averageIncomePerMonth, averageIncomePerMonthLastYear),
-				'this year'
-			).text}
-			footerSubText="vs {formatCurrency(averageIncomePerMonthLastYear)} last year"
-		/>
+	<MissingRatesWarning currencies={missingCurrencies} />
 
-		<StatCard
-			description="Total income this month"
-			value={formatCurrency(totalIncomeThisMonth)}
-			trendDirection={getTrendDescription(
-				calculatePercentageChange(totalIncomeThisMonth, totalIncomeLastMonth),
-				'this month'
-			).direction}
-			badgeText="{calculatePercentageChange(totalIncomeThisMonth, totalIncomeLastMonth) > 0
-				? '+'
-				: ''}{calculatePercentageChange(totalIncomeThisMonth, totalIncomeLastMonth).toFixed(1)}%"
-			footerText={getTrendDescription(
-				calculatePercentageChange(totalIncomeThisMonth, totalIncomeLastMonth),
-				'this month'
-			).text}
-			footerSubText="vs {formatCurrency(totalIncomeLastMonth)} last month"
-		/>
+	<CurrencyPanels {currencies}>
+		{#snippet moneyCards(currency)}
+			{@const thisMonth = getMonthTotalsInCurrency(currency, isCurrentMonth)}
+			{@const lastMonth = getMonthTotalsInCurrency(currency, isLastMonth)}
+			<MoneyTrendCard
+				description="Average monthly income"
+				current={getMonthlyAverageForYear(currency, now.getFullYear())}
+				previous={getMonthlyAverageForYear(currency, now.getFullYear() - 1)}
+				{currency}
+				trendSuffix="this year"
+				comparedTo="last year"
+			/>
+			<MoneyTrendCard
+				description="Total income this month"
+				current={thisMonth.income}
+				previous={lastMonth.income}
+				{currency}
+				trendSuffix="this month"
+				comparedTo="last month"
+			/>
+			<MoneyTrendCard
+				description="Net income this month"
+				current={thisMonth.net}
+				previous={lastMonth.net}
+				{currency}
+				trendSuffix="this month"
+				comparedTo="last month"
+			/>
+		{/snippet}
 
-		<StatCard
-			description="Net income this month"
-			value={formatCurrency(netIncomeThisMonth)}
-			trendDirection={getTrendDescription(
-				calculatePercentageChange(netIncomeThisMonth, netIncomeLastMonth),
-				'this month'
-			).direction}
-			badgeText="{calculatePercentageChange(netIncomeThisMonth, netIncomeLastMonth) > 0
-				? '+'
-				: ''}{calculatePercentageChange(netIncomeThisMonth, netIncomeLastMonth).toFixed(1)}%"
-			footerText={getTrendDescription(
-				calculatePercentageChange(netIncomeThisMonth, netIncomeLastMonth),
-				'this month'
-			).text}
-			footerSubText="vs {formatCurrency(netIncomeLastMonth)} last month"
-		/>
-
-		<StatCard
-			description="Savings rate this month"
-			value="{savingsRateThisMonth.toFixed(1)}%"
-			trendDirection={getTrendDescriptionPercentagePoints(
-				savingsRateThisMonth - savingsRateLastMonth,
-				'this month'
-			).direction}
-			badgeText="{savingsRateThisMonth - savingsRateLastMonth > 0 ? '+' : ''}{(
-				savingsRateThisMonth - savingsRateLastMonth
-			).toFixed(1)}pp"
-			footerText={getTrendDescriptionPercentagePoints(
-				savingsRateThisMonth - savingsRateLastMonth,
-				'this month'
-			).text}
-			footerSubText="vs {savingsRateLastMonth.toFixed(1)}% last month"
-		/>
-	</div>
+		{#snippet sharedCards()}
+			<StatCard
+				description="Savings rate this month"
+				value="{savingsRateThisMonth.toFixed(1)}%"
+				valueNote={usesManyCurrencies ? `Converted to ${defaultCurrency}` : undefined}
+				trendDirection={getTrendDescriptionPercentagePoints(
+					savingsRateThisMonth - savingsRateLastMonth,
+					'this month'
+				).direction}
+				badgeText="{savingsRateThisMonth - savingsRateLastMonth > 0 ? '+' : ''}{(
+					savingsRateThisMonth - savingsRateLastMonth
+				).toFixed(1)}pp"
+				footerText={getTrendDescriptionPercentagePoints(
+					savingsRateThisMonth - savingsRateLastMonth,
+					'this month'
+				).text}
+				footerSubText="vs {savingsRateLastMonth.toFixed(1)}% last month"
+			/>
+		{/snippet}
+	</CurrencyPanels>
 
 	<Tabs.Root value="records" class="gap-4">
 		<div class="px-4 lg:px-6">
@@ -280,12 +268,19 @@
 			</div>
 		</Tabs.Content>
 
-		<Tabs.Content value="visualizations">
+		<Tabs.Content value="visualizations" class="flex flex-col gap-4">
+			<CurrencySwitcher
+				{currencies}
+				bind:value={() => chartCurrency, (currency) => (pickedCurrency = currency)}
+			/>
 			<div class="grid grid-cols-1 gap-4 px-4 lg:grid-cols-2 lg:px-6">
-				<MonthlyDistribution chartData={monthlyIncome} />
-				<MonthlyNetIncome chartData={monthlyNetIncome} />
-				<SavingsRate chartData={monthlySavingsRate} />
-				<CumulativeIncome chartData={cumulativeIncome} />
+				<MonthlyDistribution chartData={monthlyIncome} currency={chartCurrency} />
+				<MonthlyNetIncome chartData={monthlyNetIncome} currency={chartCurrency} />
+				<SavingsRate
+					chartData={monthlySavingsRate}
+					convertedTo={usesManyCurrencies || usedRates.length > 0 ? defaultCurrency : undefined}
+				/>
+				<CumulativeIncome chartData={cumulativeIncome} currency={chartCurrency} />
 			</div>
 		</Tabs.Content>
 	</Tabs.Root>

@@ -8,7 +8,7 @@
 	type Props = {
 		description: string;
 		value: string;
-		breakdown?: string;
+		valueNote?: string;
 		trendDirection?: 'up' | 'down';
 		badgeText?: string;
 		footerText?: string;
@@ -18,7 +18,7 @@
 	let {
 		description,
 		value,
-		breakdown,
+		valueNote,
 		trendDirection,
 		badgeText,
 		footerText,
@@ -29,11 +29,13 @@
 <Card.Root class="@container/card">
 	<Card.Header>
 		<Card.Description>{description}</Card.Description>
-		<Card.Title class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+		<Card.Title
+			class="col-span-full row-start-2 text-2xl font-semibold tabular-nums @[250px]/card:text-3xl"
+		>
 			{value}
 		</Card.Title>
-		{#if breakdown}
-			<div class="col-span-full text-sm text-muted-foreground tabular-nums">{breakdown}</div>
+		{#if valueNote}
+			<div class="col-span-full text-sm text-muted-foreground tabular-nums">{valueNote}</div>
 		{/if}
 		{#if badgeText}
 			<Card.Action>

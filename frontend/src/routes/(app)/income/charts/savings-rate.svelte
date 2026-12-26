@@ -14,9 +14,10 @@
 
 	type Props = {
 		chartData: ChartData[];
+		convertedTo?: string;
 	};
 
-	let { chartData }: Props = $props();
+	let { chartData, convertedTo }: Props = $props();
 	const chartConfig = {
 		savingsRate: { label: 'Savings Rate' }
 	} satisfies Chart.ChartConfig;
@@ -29,7 +30,9 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title>Savings Rate</Card.Title>
-		<Card.Description>Percentage of income left over each month</Card.Description>
+		<Card.Description>
+			Percentage of income left over each month{convertedTo ? `, converted to ${convertedTo}` : ''}
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<Chart.Container config={chartConfig}>

@@ -9,7 +9,7 @@
 
 	import {
 		calculatePercentageChange,
-		formatCurrency,
+		getTrendDescription,
 		isCurrentMonth,
 		isLastMonth,
 		isToday,
@@ -17,6 +17,7 @@
 	} from '$lib';
 	import CurrencyPanels from '$lib/components/custom/currency/currency-panels.svelte';
 	import CurrencySwitcher from '$lib/components/custom/currency/currency-switcher.svelte';
+	import MoneyTrendCard from '$lib/components/custom/currency/money-trend-card.svelte';
 	import MultiSelectFilter from '$lib/components/custom/table-common/multi-select-filter.svelte';
 	import NumberRangeFilter from '$lib/components/custom/table-common/number-range-filter.svelte';
 	import DataTable from '$lib/components/data-table-revamp.svelte';
@@ -26,9 +27,9 @@
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import { RangeCalendar } from '$lib/components/ui/range-calendar/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
-	import { defaultAndRecentCurrencies, totalInCurrency } from '$lib/currency';
+	import { totalInCurrency } from '$lib/currency';
 	import type { Expense } from '$lib/services/types';
-	import { appState } from '$lib/states.svelte';
+	import { appState, currenciesInUse } from '$lib/states.svelte';
 	import type { DailyTotal, MonthlyTotal } from '$lib/types';
 
 	import CategoryCost from './charts/category-cost.svelte';
@@ -39,18 +40,6 @@
 	import { columns } from './data-table/column';
 
 	const id = $props.id();
-
-	function getTrendDescription(
-		percentChange: number,
-		period: string
-	): { direction: 'up' | 'down'; text: string } {
-		if (percentChange > 0) {
-			return { direction: 'up', text: `Up ${Math.abs(percentChange).toFixed(1)}% ${period}` };
-		} else if (percentChange < 0) {
-			return { direction: 'down', text: `Down ${Math.abs(percentChange).toFixed(1)}% ${period}` };
-		}
-		return { direction: 'up', text: `No change ${period}` };
-	}
 
 	onMount(() => {
 		appState.pageTitle = 'Expenses';
@@ -115,13 +104,7 @@
 
 	const now = new Date();
 	const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-	let currencies = $derived(
-		defaultAndRecentCurrencies(
-			[...appState.expenses, ...appState.incomes],
-			appState.settings.defaultCurrency,
-			now
-		)
-	);
+	let currencies = $derived(currenciesInUse(now));
 
 	let pickedCurrency = $state('');
 	let chartCurrency = $derived(
@@ -336,64 +319,44 @@
 		</div>
 	</div>
 
-	{#snippet trendCard(card: {
-		description: string;
-		current: number;
-		previous: number;
-		currency: string;
-		trendSuffix: string;
-		comparedTo: string;
-	})}
-		{@const change = calculatePercentageChange(card.current, card.previous)}
-		{@const trend = getTrendDescription(change, card.trendSuffix)}
-		<StatCard
-			description={card.description}
-			value={formatCurrency(card.current, card.currency)}
-			trendDirection={trend.direction}
-			badgeText="{change > 0 ? '+' : ''}{change.toFixed(1)}%"
-			footerText={trend.text}
-			footerSubText="vs {formatCurrency(card.previous, card.currency)} {card.comparedTo}"
-		/>
-	{/snippet}
-
 	<CurrencyPanels {currencies}>
 		{#snippet moneyCards(currency)}
-			{@render trendCard({
-				description: 'Spending',
-				current: getTotalSpent(currency, isCurrentMonth),
-				previous: getTotalSpent(currency, isLastMonth),
-				currency,
-				trendSuffix: 'last month',
-				comparedTo: 'last month'
-			})}
-			{@render trendCard({
-				description: "Today's spending",
-				current: getTotalSpent(currency, isToday),
-				previous: getTotalSpent(currency, isYesterday),
-				currency,
-				trendSuffix: 'vs yesterday',
-				comparedTo: 'yesterday'
-			})}
-			{@render trendCard({
-				description: 'Average daily spendings',
-				current: getAverageForMonth(currency, now.getFullYear(), now.getMonth() + 1),
-				previous: getAverageForMonth(
+			<MoneyTrendCard
+				description="Spending"
+				current={getTotalSpent(currency, isCurrentMonth)}
+				previous={getTotalSpent(currency, isLastMonth)}
+				{currency}
+				trendSuffix="last month"
+				comparedTo="last month"
+			/>
+			<MoneyTrendCard
+				description="Today's spending"
+				current={getTotalSpent(currency, isToday)}
+				previous={getTotalSpent(currency, isYesterday)}
+				{currency}
+				trendSuffix="vs yesterday"
+				comparedTo="yesterday"
+			/>
+			<MoneyTrendCard
+				description="Average daily spendings"
+				current={getAverageForMonth(currency, now.getFullYear(), now.getMonth() + 1)}
+				previous={getAverageForMonth(
 					currency,
 					lastMonthDate.getFullYear(),
 					lastMonthDate.getMonth() + 1
-				),
-				currency,
-				trendSuffix: 'this month',
-				comparedTo: 'last month'
-			})}
-			{@render trendCard({
-				description: 'Average monthly spendings',
-				current: getMonthlyAverageForYear(currency, now.getFullYear()),
-				previous: getMonthlyAverageForYear(currency, now.getFullYear() - 1),
-				currency,
-				trendSuffix: 'this year',
-				comparedTo: 'last year'
-			})}
+				)}
+				{currency}
+				trendSuffix="this month"
+				comparedTo="last month"
+			/>
+			<MoneyTrendCard
+				description="Average monthly spendings"
+				current={getMonthlyAverageForYear(currency, now.getFullYear())}
+				previous={getMonthlyAverageForYear(currency, now.getFullYear() - 1)}
+				{currency}
+				trendSuffix="this year"
+				comparedTo="last year"
+			/>
 		{/snippet}
 
 		{#snippet sharedCards()}

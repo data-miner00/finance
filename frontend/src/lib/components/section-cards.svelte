@@ -101,7 +101,7 @@
 	<StatCard
 		description={card.description}
 		value={formatCurrency(current.total, defaultCurrency)}
-		breakdown={formatBreakdown(current)}
+		valueNote={formatBreakdown(current)}
 		trendDirection={trend.icon}
 		badgeText="{change > 0 ? '+' : ''}{change.toFixed(1)}%"
 		footerText={trend.text}
@@ -128,7 +128,7 @@
 		<StatCard
 			description="Savings"
 			value={formatCurrency(savingsTotal.total, defaultCurrency)}
-			breakdown={formatBreakdown(savingsTotal)}
+			valueNote={formatBreakdown(savingsTotal)}
 			trendDirection="up"
 			badgeText="Current Total"
 			footerText="Accumulated over time"

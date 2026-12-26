@@ -1,3 +1,4 @@
+import { defaultAndRecentCurrencies } from './currency';
 import { DEFAULT_SETTINGS, type KnownSettings } from './services/settingsDefaults';
 import type { Category, Notification } from './services/types';
 
@@ -62,3 +63,11 @@ export const appState = $state<AppState>({
 	openAddDialog: null,
 	settings: { ...DEFAULT_SETTINGS }
 });
+
+export function currenciesInUse(now: Date): string[] {
+	return defaultAndRecentCurrencies(
+		[...appState.expenses, ...appState.incomes],
+		appState.settings.defaultCurrency,
+		now
+	);
+}

@@ -30,7 +30,9 @@
 	</div>
 {/if}
 
-<div class="grid grid-cols-2 gap-4 px-4 lg:grid-cols-4 lg:px-6 {cardStyles}">
+<div
+	class="grid grid-cols-2 gap-4 px-4 *:only:col-span-2 lg:grid-cols-4 lg:px-6 lg:*:only:col-span-1 {cardStyles}"
+>
 	{#if currencies.length === 1}
 		{@render moneyCards(currencies[0])}
 	{/if}

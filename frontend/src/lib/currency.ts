@@ -118,8 +118,8 @@ export function netByCurrency(
 	currencies: string[]
 ): { currency: string; income: number; expense: number; net: number }[] {
 	return currencies.map((currency) => {
-		const income = totalInCurrency(incomes, currency);
-		const expense = totalInCurrency(expenses, currency);
+		const income = roundToCents(totalInCurrency(incomes, currency));
+		const expense = roundToCents(totalInCurrency(expenses, currency));
 		return { currency, income, expense, net: roundToCents(income - expense) };
 	});
 }
