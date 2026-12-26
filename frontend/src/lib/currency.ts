@@ -91,14 +91,37 @@ export function convertedTotal(
 	const parts: CurrencyAmount[] = [];
 	let total = 0;
 	for (const currency of [defaultCurrency, ...foreignCurrenciesIn(records, defaultCurrency)]) {
-		const isDefault = currency === defaultCurrency;
-		const rate = isDefault ? 1 : findExchangeRate(rates, currency, defaultCurrency)?.rate;
+		const rate = rateToDefault(currency, rates, defaultCurrency);
 		const amount = roundToCents(totalInCurrency(records, currency));
 		if (rate === undefined || amount === 0) continue;
 		parts.push({ currency, amount });
 		total += amount * rate;
 	}
 	return { total: roundToCents(total), parts };
+}
+
+export function convertRecords<T extends CurrencyAmount>(
+	records: T[],
+	rates: ExchangeRate[],
+	defaultCurrency: string
+): T[] {
+	return records.flatMap((record) => {
+		const rate = rateToDefault(record.currency, rates, defaultCurrency);
+		if (rate === undefined) return [];
+		return [{ ...record, currency: defaultCurrency, amount: record.amount * rate }];
+	});
+}
+
+export function netByCurrency(
+	incomes: CurrencyAmount[],
+	expenses: CurrencyAmount[],
+	currencies: string[]
+): { currency: string; income: number; expense: number; net: number }[] {
+	return currencies.map((currency) => {
+		const income = totalInCurrency(incomes, currency);
+		const expense = totalInCurrency(expenses, currency);
+		return { currency, income, expense, net: roundToCents(income - expense) };
+	});
 }
 
 export function exchangeRatesFor(
@@ -115,6 +138,15 @@ export function exchangeRatesFor(
 		else missingCurrencies.push(currency);
 	}
 	return { usedRates, missingCurrencies };
+}
+
+function rateToDefault(
+	currency: string,
+	rates: ExchangeRate[],
+	defaultCurrency: string
+): number | undefined {
+	if (currency === defaultCurrency) return 1;
+	return findExchangeRate(rates, currency, defaultCurrency)?.rate;
 }
 
 function roundToCents(amount: number): number {

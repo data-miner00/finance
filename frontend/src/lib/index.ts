@@ -65,6 +65,12 @@ export function isYesterday(dateString: string): boolean {
 	return isSameDay(new Date(dateString), yesterday);
 }
 
+export function daysAgo(days: number): Date {
+	const date = new Date();
+	date.setDate(date.getDate() - days);
+	return date;
+}
+
 export function calculatePercentageChange(current: number, previous: number): number {
 	if (previous === 0) return 0;
 	// Divide by |previous| so the sign reflects improvement/decline even when

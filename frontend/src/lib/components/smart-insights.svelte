@@ -7,10 +7,13 @@
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { type Insight, generateInsights } from '$lib/insights';
+	import type { Expense } from '$lib/services/types';
 	import { appState } from '$lib/states.svelte';
 
+	let { convertedExpenses }: { convertedExpenses: Expense[] } = $props();
+
 	let insights = $derived(
-		generateInsights(appState.expenses, { currency: appState.settings.defaultCurrency })
+		generateInsights(convertedExpenses, { currency: appState.settings.defaultCurrency })
 	);
 
 	function insightIcon(insight: Insight) {

@@ -1,7 +1,13 @@
+<script lang="ts" module>
+	export const LONGEST_RANGE_DAYS = 90;
+</script>
+
 <script lang="ts">
 	import { scaleUtc } from 'd3-scale';
 	import { Area, AreaChart } from 'layerchart';
 
+	import { daysAgo } from '$lib';
+	import CurrencyTooltip from '$lib/components/custom/currency/currency-tooltip.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Chart from '$lib/components/ui/chart/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -14,9 +20,10 @@
 
 	type Props = {
 		chartData: ChartData[];
+		currency: string;
 	};
 
-	let { chartData }: Props = $props();
+	let { chartData, currency }: Props = $props();
 
 	let timeRange = $state('90d');
 
@@ -35,17 +42,14 @@
 
 	const filteredData = $derived(
 		chartData.filter((item) => {
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const referenceDate = new Date();
-			let daysToSubtract = 90;
+			let daysToSubtract = LONGEST_RANGE_DAYS;
 			if (timeRange === '30d') {
 				daysToSubtract = 30;
 			} else if (timeRange === '7d') {
 				daysToSubtract = 7;
 			}
 
-			referenceDate.setDate(referenceDate.getDate() - daysToSubtract);
-			return item.date >= referenceDate;
+			return item.date >= daysAgo(daysToSubtract);
 		})
 	);
 
@@ -140,14 +144,10 @@
 					{/each}
 				{/snippet}
 				{#snippet tooltip()}
-					<Chart.Tooltip
-						labelFormatter={(v: Date) => {
-							return v.toLocaleDateString('en-US', {
-								month: 'short',
-								day: 'numeric'
-							});
-						}}
-						indicator="line"
+					<CurrencyTooltip
+						{currency}
+						labelFormatter={(v: Date) =>
+							v.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
 					/>
 				{/snippet}
 			</AreaChart>

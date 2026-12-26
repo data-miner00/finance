@@ -2,10 +2,12 @@
 	import { formatCurrency } from '$lib';
 	import * as Chart from '$lib/components/ui/chart/index.js';
 
-	let { currency }: { currency: string } = $props();
+	type Props = { currency: string; labelFormatter?: (value: Date) => string };
+
+	let { currency, labelFormatter }: Props = $props();
 </script>
 
-<Chart.Tooltip hideLabel>
+<Chart.Tooltip hideLabel={!labelFormatter} {labelFormatter}>
 	{#snippet formatter({ value, name, item })}
 		<div
 			class="size-2.5 shrink-0 rounded-[2px]"

@@ -9,7 +9,10 @@
 		exchangeRatesFor
 	} from '$lib/currency';
 	import { AccountType } from '$lib/services';
+	import type { Expense } from '$lib/services/types';
 	import { appState } from '$lib/states.svelte';
+
+	let { expensesInChart }: { expensesInChart: Expense[] } = $props();
 
 	let defaultCurrency = $derived(appState.settings.defaultCurrency);
 	let exchangeRates = $derived(appState.settings.exchangeRates);
@@ -41,7 +44,8 @@
 				...incomesLastMonth,
 				...expensesThisMonth,
 				...expensesLastMonth,
-				...savings
+				...savings,
+				...expensesInChart
 			],
 			exchangeRates,
 			defaultCurrency

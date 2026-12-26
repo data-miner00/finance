@@ -16,7 +16,7 @@
 			<Alert.Title>No exchange rate for {listFormatter.format(currencies)}</Alert.Title>
 			<Alert.Description>
 				<p>
-					Amounts without a rate are left out of converted totals.
+					Amounts without a rate are left out of converted figures.
 					<a href={resolve('/settings/currency')} class="underline underline-offset-4">
 						Set exchange rates
 					</a>
