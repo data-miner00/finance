@@ -2,16 +2,22 @@
 	import { Arc, PieChart, Text } from 'layerchart';
 
 	import { formatCurrency } from '$lib';
+	import CurrencyTooltip from '$lib/components/custom/currency/currency-tooltip.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Chart from '$lib/components/ui/chart/index.js';
 
-	type Props = { chartData: { category: string; cost: number; color: string }[] };
+	type Props = {
+		chartData: { category: string; cost: number; color: string }[];
+		currency: string;
+	};
 
-	let { chartData }: Props = $props();
+	let { chartData, currency }: Props = $props();
 
-	const chartConfig = Object.fromEntries(
-		chartData.map((d) => [d.category, { label: d.category, color: d.color }])
-	) satisfies Chart.ChartConfig;
+	let chartConfig = $derived(
+		Object.fromEntries(
+			chartData.map((d) => [d.category, { label: d.category, color: d.color }])
+		) satisfies Chart.ChartConfig
+	);
 
 	let totalCost = $derived(chartData.reduce((sum, d) => sum + d.cost, 0));
 	let topCategory = $derived.by(() =>
@@ -42,7 +48,7 @@
 				}}
 			>
 				{#snippet tooltip()}
-					<Chart.Tooltip hideLabel />
+					<CurrencyTooltip {currency} />
 				{/snippet}
 				{#snippet arc({ props, visibleData, index })}
 					{@const category = visibleData[index].category}
@@ -67,7 +73,7 @@
 			</div>
 		{/if}
 		<div class="leading-none text-muted-foreground">
-			Based on {formatCurrency(totalCost)} in all-time recorded expenses
+			Based on {formatCurrency(totalCost, currency)} in all-time recorded expenses
 		</div>
 	</Card.Footer>
 </Card.Root>

@@ -6,6 +6,7 @@
 	import { LineChart } from 'layerchart';
 
 	import { formatCurrency } from '$lib';
+	import CurrencyTooltip from '$lib/components/custom/currency/currency-tooltip.svelte';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Chart from '$lib/components/ui/chart/index.js';
 
@@ -16,9 +17,10 @@
 
 	type Props = {
 		chartData: DailyTotal[];
+		currency: string;
 	};
 
-	let { chartData }: Props = $props();
+	let { chartData, currency }: Props = $props();
 
 	const chartConfig = {
 		total: { label: 'Expense', color: 'var(--chart-1)' }
@@ -64,7 +66,7 @@
 				}}
 			>
 				{#snippet tooltip()}
-					<Chart.Tooltip hideLabel />
+					<CurrencyTooltip {currency} />
 				{/snippet}
 			</LineChart>
 		</Chart.Container>
@@ -74,15 +76,17 @@
 			<div class="grid gap-2">
 				<div class="flex items-center gap-2 leading-none font-medium">
 					{#if trendDelta >= 0}
-						Up {formatCurrency(trendDelta)} from the previous day <TrendingUpIcon class="size-4" />
+						Up {formatCurrency(trendDelta, currency)} from the previous day <TrendingUpIcon
+							class="size-4"
+						/>
 					{:else}
-						Down {formatCurrency(Math.abs(trendDelta))} from the previous day <TrendingDownIcon
+						Down {formatCurrency(Math.abs(trendDelta), currency)} from the previous day <TrendingDownIcon
 							class="size-4"
 						/>
 					{/if}
 				</div>
 				<div class="flex items-center gap-2 leading-none text-muted-foreground">
-					Averaging {formatCurrency(average)} per day
+					Averaging {formatCurrency(average, currency)} per day
 				</div>
 			</div>
 		</div>

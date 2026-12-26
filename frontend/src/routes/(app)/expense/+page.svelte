@@ -15,6 +15,8 @@
 		isToday,
 		isYesterday
 	} from '$lib';
+	import CurrencyPanels from '$lib/components/custom/currency/currency-panels.svelte';
+	import CurrencySwitcher from '$lib/components/custom/currency/currency-switcher.svelte';
 	import MultiSelectFilter from '$lib/components/custom/table-common/multi-select-filter.svelte';
 	import NumberRangeFilter from '$lib/components/custom/table-common/number-range-filter.svelte';
 	import DataTable from '$lib/components/data-table-revamp.svelte';
@@ -24,6 +26,7 @@
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import { RangeCalendar } from '$lib/components/ui/range-calendar/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
+	import { defaultAndRecentCurrencies, totalInCurrency } from '$lib/currency';
 	import type { Expense } from '$lib/services/types';
 	import { appState } from '$lib/states.svelte';
 	import type { DailyTotal, MonthlyTotal } from '$lib/types';
@@ -112,54 +115,33 @@
 
 	const now = new Date();
 	const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-	let averageSpendingPerDay = $derived(
-		getAverageForMonth(appState.expenses, now.getFullYear(), now.getMonth() + 1)
-	);
-	let averageSpendingPerDayLastMonth = $derived(
-		getAverageForMonth(appState.expenses, lastMonthDate.getFullYear(), lastMonthDate.getMonth() + 1)
-	);
-	let averageSpendingPerMonth = $derived(
-		getMonthlyAverageForYear(appState.expenses, now.getFullYear())
-	);
-	let averageSpendingPerMonthLastYear = $derived(
-		getMonthlyAverageForYear(appState.expenses, now.getFullYear() - 1)
-	);
-	let dailySpending = $derived(groupExpensesByDay(appState.expenses));
-
-	// Derived: Total expense for this month
-	let totalExpenseThisMonth = $derived(
-		appState.expenses
-			.filter((expense) => isCurrentMonth(expense.actionedAt ?? expense.createdAt))
-			.reduce((sum, expense) => sum + expense.amount, 0)
+	let currencies = $derived(
+		defaultAndRecentCurrencies(
+			[...appState.expenses, ...appState.incomes],
+			appState.settings.defaultCurrency,
+			now
+		)
 	);
 
-	// Derived: Total expense for last month
-	let totalExpenseLastMonth = $derived(
-		appState.expenses
-			.filter((expense) => isLastMonth(expense.actionedAt ?? expense.createdAt))
-			.reduce((sum, expense) => sum + expense.amount, 0)
+	let pickedCurrency = $state('');
+	let chartCurrency = $derived(
+		currencies.includes(pickedCurrency) ? pickedCurrency : currencies[0]
 	);
-	let expenseChangePercent = $derived(
-		calculatePercentageChange(totalExpenseThisMonth, totalExpenseLastMonth)
+	let chartExpenses = $derived(
+		appState.expenses.filter((expense) => expense.currency === chartCurrency)
 	);
+	let monthlyExpense = $derived(groupExpensesByMonth(chartExpenses));
+	let dailySpending = $derived(groupExpensesByDay(chartExpenses));
 
-	let totalExpenseToday = $derived(
-		appState.expenses
-			.filter((expense) => isToday(expense.actionedAt ?? expense.createdAt))
-			.reduce((sum, expense) => sum + expense.amount, 0)
-	);
+	function getTotalSpent(currency: string, isInPeriod: (date: string) => boolean): number {
+		return totalInCurrency(
+			appState.expenses.filter((expense) => isInPeriod(expense.actionedAt ?? expense.createdAt)),
+			currency
+		);
+	}
 
-	let totalExpenseYesterday = $derived(
-		appState.expenses
-			.filter((expense) => isYesterday(expense.actionedAt ?? expense.createdAt))
-			.reduce((sum, expense) => sum + expense.amount, 0)
-	);
-	let expenseChangePercentDaily = $derived(
-		calculatePercentageChange(totalExpenseToday, totalExpenseYesterday)
-	);
-
-	function getAverageForMonth(expenses: Expense[], year: number, month: number): number {
-		const filtered = expenses.filter((expense) => {
+	function getAverageForMonth(currency: string, year: number, month: number): number {
+		const filtered = appState.expenses.filter((expense) => {
 			const date = new Date(expense.actionedAt || expense.createdAt);
 			return date.getFullYear() === year && date.getMonth() === month - 1; // month is 1-based
 		});
@@ -167,24 +149,23 @@
 		if (filtered.length === 0) return 0;
 
 		const target = new Date(year, month - 1, 0);
-		const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
+		const total = totalInCurrency(filtered, currency);
 
 		return Math.round((total / target.getDate()) * 100) / 100;
 	}
 
-	function getMonthlyAverageForYear(expenses: Expense[], year: number): number {
-		const filtered = expenses.filter((expense) => {
+	function getMonthlyAverageForYear(currency: string, year: number): number {
+		const filtered = appState.expenses.filter((expense) => {
 			const date = new Date(expense.actionedAt || expense.createdAt);
 			return date.getFullYear() === year;
 		});
 
 		if (filtered.length === 0) return 0;
 
-		const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
+		const total = totalInCurrency(filtered, currency);
 
 		return Math.round((total / 12) * 100) / 100;
 	}
-	let monthlyExpense = $derived(groupExpensesByMonth(appState.expenses));
 
 	let value = $state<DateRange>({
 		start: today(getLocalTimeZone()).set({ day: 0 }),
@@ -237,8 +218,8 @@
 	// filteredExpensesByDateRange so the Visualizations tab charts are unaffected by them.
 	let selectedCategories = $state<string[]>([]);
 	let selectedAccounts = $state<string[]>([]);
-	let minAmount = $state<number | undefined>(undefined);
-	let maxAmount = $state<number | undefined>(undefined);
+	let minAmount = $state<number | null>();
+	let maxAmount = $state<number | null>();
 
 	// Category/account names aren't guaranteed unique (e.g. duplicate categories from typos), so
 	// dedupe before turning them into filter options — the multi-select filter keys on `value`.
@@ -264,8 +245,8 @@
 			if (selectedAccounts.length && !selectedAccounts.includes(x.accountName ?? '')) {
 				return false;
 			}
-			if (minAmount !== undefined && x.amount < minAmount) return false;
-			if (maxAmount !== undefined && x.amount > maxAmount) return false;
+			if (minAmount != null && x.amount < minAmount) return false;
+			if (maxAmount != null && x.amount > maxAmount) return false;
 			return true;
 		})
 	);
@@ -273,8 +254,8 @@
 	let hasActiveTableFilters = $derived(
 		selectedCategories.length > 0 ||
 			selectedAccounts.length > 0 ||
-			minAmount !== undefined ||
-			maxAmount !== undefined
+			minAmount != null ||
+			maxAmount != null
 	);
 
 	function resetTableFilters() {
@@ -323,9 +304,10 @@
 
 	let categoryCostData = $derived.by(() => {
 		const categoryData = appState.categories.map((category) => {
-			const cost = filteredExpensesByDateRange
-				.filter((expense) => expense.categoryName === category.name)
-				.reduce((prev, curr) => prev + curr.amount, 0);
+			const cost = totalInCurrency(
+				filteredExpensesByDateRange.filter((expense) => expense.categoryName === category.name),
+				chartCurrency
+			);
 			return { category: category.name, cost };
 		});
 
@@ -354,112 +336,109 @@
 		</div>
 	</div>
 
-	<div
-		class="grid grid-cols-2 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:grid-cols-4 lg:px-6 dark:*:data-[slot=card]:bg-card"
-	>
+	{#snippet trendCard(card: {
+		description: string;
+		current: number;
+		previous: number;
+		currency: string;
+		trendSuffix: string;
+		comparedTo: string;
+	})}
+		{@const change = calculatePercentageChange(card.current, card.previous)}
+		{@const trend = getTrendDescription(change, card.trendSuffix)}
 		<StatCard
-			description="Spending"
-			value={formatCurrency(totalExpenseThisMonth)}
-			trendDirection={getTrendDescription(expenseChangePercent, 'this month').direction}
-			badgeText="{expenseChangePercent > 0 ? '+' : ''}{expenseChangePercent.toFixed(1)}%"
-			footerText={getTrendDescription(expenseChangePercent, 'last month').text}
-			footerSubText="vs {formatCurrency(totalExpenseLastMonth)} last month"
+			description={card.description}
+			value={formatCurrency(card.current, card.currency)}
+			trendDirection={trend.direction}
+			badgeText="{change > 0 ? '+' : ''}{change.toFixed(1)}%"
+			footerText={trend.text}
+			footerSubText="vs {formatCurrency(card.previous, card.currency)} {card.comparedTo}"
 		/>
+	{/snippet}
 
-		<StatCard
-			description="Today's spending"
-			value={formatCurrency(totalExpenseToday)}
-			trendDirection={getTrendDescription(expenseChangePercentDaily, 'vs yesterday').direction}
-			badgeText="{expenseChangePercentDaily > 0 ? '+' : ''}{expenseChangePercentDaily.toFixed(1)}%"
-			footerText={getTrendDescription(expenseChangePercentDaily, 'vs yesterday').text}
-			footerSubText="vs {formatCurrency(totalExpenseYesterday)} yesterday"
-		/>
+	<CurrencyPanels {currencies}>
+		{#snippet moneyCards(currency)}
+			{@render trendCard({
+				description: 'Spending',
+				current: getTotalSpent(currency, isCurrentMonth),
+				previous: getTotalSpent(currency, isLastMonth),
+				currency,
+				trendSuffix: 'last month',
+				comparedTo: 'last month'
+			})}
+			{@render trendCard({
+				description: "Today's spending",
+				current: getTotalSpent(currency, isToday),
+				previous: getTotalSpent(currency, isYesterday),
+				currency,
+				trendSuffix: 'vs yesterday',
+				comparedTo: 'yesterday'
+			})}
+			{@render trendCard({
+				description: 'Average daily spendings',
+				current: getAverageForMonth(currency, now.getFullYear(), now.getMonth() + 1),
+				previous: getAverageForMonth(
+					currency,
+					lastMonthDate.getFullYear(),
+					lastMonthDate.getMonth() + 1
+				),
+				currency,
+				trendSuffix: 'this month',
+				comparedTo: 'last month'
+			})}
+			{@render trendCard({
+				description: 'Average monthly spendings',
+				current: getMonthlyAverageForYear(currency, now.getFullYear()),
+				previous: getMonthlyAverageForYear(currency, now.getFullYear() - 1),
+				currency,
+				trendSuffix: 'this year',
+				comparedTo: 'last year'
+			})}
+		{/snippet}
 
-		<StatCard
-			description="Average daily spendings"
-			value={formatCurrency(averageSpendingPerDay)}
-			trendDirection={getTrendDescription(
-				calculatePercentageChange(averageSpendingPerDay, averageSpendingPerDayLastMonth),
-				'this month'
-			).direction}
-			badgeText="{calculatePercentageChange(averageSpendingPerDay, averageSpendingPerDayLastMonth) >
-			0
-				? '+'
-				: ''}{calculatePercentageChange(
-				averageSpendingPerDay,
-				averageSpendingPerDayLastMonth
-			).toFixed(1)}%"
-			footerText={getTrendDescription(
-				calculatePercentageChange(averageSpendingPerDay, averageSpendingPerDayLastMonth),
-				'this month'
-			).text}
-			footerSubText="vs {formatCurrency(averageSpendingPerDayLastMonth)} last month"
-		/>
+		{#snippet sharedCards()}
+			<StatCard
+				description="Total expenses recorded"
+				value={appState.expenses.length.toString()}
+				trendDirection="up"
+				badgeText="All-time"
+				footerText="Accumulated over time"
+				footerSubText="Across all recorded expenses"
+			/>
 
-		<StatCard
-			description="Average monthly spendings"
-			value={formatCurrency(averageSpendingPerMonth)}
-			trendDirection={getTrendDescription(
-				calculatePercentageChange(averageSpendingPerMonth, averageSpendingPerMonthLastYear),
-				'this year'
-			).direction}
-			badgeText="{calculatePercentageChange(
-				averageSpendingPerMonth,
-				averageSpendingPerMonthLastYear
-			) > 0
-				? '+'
-				: ''}{calculatePercentageChange(
-				averageSpendingPerMonth,
-				averageSpendingPerMonthLastYear
-			).toFixed(1)}%"
-			footerText={getTrendDescription(
-				calculatePercentageChange(averageSpendingPerMonth, averageSpendingPerMonthLastYear),
-				'this year'
-			).text}
-			footerSubText="vs {formatCurrency(averageSpendingPerMonthLastYear)} last year"
-		/>
-
-		<StatCard
-			description="Total expenses recorded"
-			value={appState.expenses.length.toString()}
-			trendDirection="up"
-			badgeText="All-time"
-			footerText="Accumulated over time"
-			footerSubText="Across all recorded expenses"
-		/>
-
-		<StatCard
-			description="Expenses logged this month"
-			value={appState.expenses
-				.filter((expense) => isCurrentMonth(expense.actionedAt))
-				.length.toString()}
-			trendDirection={getTrendDescription(
-				calculatePercentageChange(
+			<StatCard
+				description="Expenses logged this month"
+				value={appState.expenses
+					.filter((expense) => isCurrentMonth(expense.actionedAt))
+					.length.toString()}
+				trendDirection={getTrendDescription(
+					calculatePercentageChange(
+						appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt)).length,
+						appState.expenses.filter((expense) => isLastMonth(expense.actionedAt)).length
+					),
+					'this month'
+				).direction}
+				badgeText="{calculatePercentageChange(
 					appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt)).length,
 					appState.expenses.filter((expense) => isLastMonth(expense.actionedAt)).length
-				),
-				'this month'
-			).direction}
-			badgeText="{calculatePercentageChange(
-				appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt)).length,
-				appState.expenses.filter((expense) => isLastMonth(expense.actionedAt)).length
-			) > 0
-				? '+'
-				: ''}{calculatePercentageChange(
-				appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt)).length,
-				appState.expenses.filter((expense) => isLastMonth(expense.actionedAt)).length
-			).toFixed(1)}%"
-			footerText={getTrendDescription(
-				calculatePercentageChange(
+				) > 0
+					? '+'
+					: ''}{calculatePercentageChange(
 					appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt)).length,
 					appState.expenses.filter((expense) => isLastMonth(expense.actionedAt)).length
-				),
-				'this month'
-			).text}
-			footerSubText="vs {appState.expenses.filter((expense) => isLastMonth(expense.actionedAt))
-				.length} logged last month"
-		/>
-	</div>
+				).toFixed(1)}%"
+				footerText={getTrendDescription(
+					calculatePercentageChange(
+						appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt)).length,
+						appState.expenses.filter((expense) => isLastMonth(expense.actionedAt)).length
+					),
+					'this month'
+				).text}
+				footerSubText="vs {appState.expenses.filter((expense) => isLastMonth(expense.actionedAt))
+					.length} logged last month"
+			/>
+		{/snippet}
+	</CurrencyPanels>
 
 	<Tabs.Root value="records" class="gap-4">
 		<div class="flex items-center justify-between px-4 lg:px-6">
@@ -532,12 +511,16 @@
 			</div>
 		</Tabs.Content>
 
-		<Tabs.Content value="visualizations">
+		<Tabs.Content value="visualizations" class="flex flex-col gap-4">
+			<CurrencySwitcher
+				{currencies}
+				bind:value={() => chartCurrency, (currency) => (pickedCurrency = currency)}
+			/>
 			<div class="grid grid-cols-1 gap-4 px-4 lg:grid-cols-2 lg:px-6">
 				<CategoryCount chartData={categoryCountData} />
-				<CategoryCost chartData={categoryCostData} />
-				<TotalByMonth chartData={monthlyExpense} />
-				<DailySpending chartData={dailySpending} />
+				<CategoryCost chartData={categoryCostData} currency={chartCurrency} />
+				<TotalByMonth chartData={monthlyExpense} currency={chartCurrency} />
+				<DailySpending chartData={dailySpending} currency={chartCurrency} />
 			</div>
 		</Tabs.Content>
 	</Tabs.Root>

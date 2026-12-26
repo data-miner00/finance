@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { CirclePlusIcon } from '@lucide/svelte';
 
-	import { formatCurrency } from '$lib';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -13,10 +12,10 @@
 		title,
 		min = $bindable(),
 		max = $bindable()
-	}: { title: string; min: number | undefined; max: number | undefined } = $props();
+	}: { title: string; min: number | null | undefined; max: number | null | undefined } = $props();
 
 	let open = $state(false);
-	const isActive = $derived(min !== undefined || max !== undefined);
+	const isActive = $derived(min != null || max != null);
 
 	function clear() {
 		min = undefined;
@@ -34,9 +33,7 @@
 				{#if isActive}
 					<Separator orientation="vertical" class="mx-1 h-4" />
 					<Badge variant="secondary" class="rounded-sm px-1 font-normal">
-						{min !== undefined ? formatCurrency(min) : 'Any'} &ndash; {max !== undefined
-							? formatCurrency(max)
-							: 'Any'}
+						{min ?? 'Any'} &ndash; {max ?? 'Any'}
 					</Badge>
 				{/if}
 			</Button>

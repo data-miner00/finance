@@ -63,6 +63,25 @@ export function foreignCurrenciesIn(
 	return [...currencies].sort();
 }
 
+export function defaultAndRecentCurrencies(
+	records: { currency: string; actionedAt: string; createdAt: string }[],
+	defaultCurrency: string,
+	now: Date
+): string[] {
+	const oneYearAgo = new Date(now);
+	oneYearAgo.setFullYear(now.getFullYear() - 1);
+	oneYearAgo.setHours(0, 0, 0, 0);
+	const recent = records.filter((r) => new Date(r.actionedAt ?? r.createdAt) >= oneYearAgo);
+	return [defaultCurrency, ...foreignCurrenciesIn(recent, defaultCurrency)];
+}
+
+export function totalInCurrency(
+	records: { currency: string; amount: number }[],
+	currency: string
+): number {
+	return records.filter((r) => r.currency === currency).reduce((total, r) => total + r.amount, 0);
+}
+
 // Database timestamps are UTC but arrive without a zone.
 function parseDatabaseTimestamp(timestamp: string): Date {
 	return new Date(`${timestamp}Z`);
