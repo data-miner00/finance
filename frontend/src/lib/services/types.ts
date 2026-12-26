@@ -159,12 +159,14 @@ export interface Tax extends EntityBase {
 	name: string;
 	description?: string | null;
 	amount: number;
+	currency: string;
 }
 
 export interface CreateTaxRequest {
 	name: string;
 	description?: string | null;
 	amount: number;
+	currency: string;
 }
 
 export interface UpdateTaxRequest extends CreateTaxRequest {}

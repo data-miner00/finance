@@ -43,6 +43,7 @@ namespace WebApi.Controllers.V1
                 Name = request.Name,
                 Description = request.Description,
                 Amount = request.Amount,
+                Currency = request.Currency,
             };
 
             var createdTax = await _repository.CreateAsync(expense, cancellationToken);
@@ -61,6 +62,7 @@ namespace WebApi.Controllers.V1
             tax.Name = request.Name;
             tax.Description = request.Description;
             tax.Amount = request.Amount;
+            tax.Currency = request.Currency;
 
             var updated = await _repository.UpdateAsync(tax, cancellationToken);
             return this.Ok(updated);

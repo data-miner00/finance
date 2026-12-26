@@ -7,6 +7,7 @@ CREATE PROCEDURE [dbo].[usp_UpdateTax]
     @Id UNIQUEIDENTIFIER,
     @Name NVARCHAR(50),
     @Amount MONEY,
+    @Currency NCHAR(3),
     @Description NVARCHAR(255) = NULL
 AS
 BEGIN
@@ -17,6 +18,7 @@ BEGIN
     SET
         [Name] = @Name,
         [Amount] = @Amount,
+        [Currency] = @Currency,
         [Description] = @Description
     OUTPUT inserted.Id INTO @OutputTable
     WHERE [Id] = @Id;
@@ -26,6 +28,7 @@ BEGIN
         i.[Name],
         i.[Description],
         i.[Amount],
+        i.[Currency],
         i.[CreatedAt],
         i.[UpdatedAt]
     FROM [dbo].[Taxes] i

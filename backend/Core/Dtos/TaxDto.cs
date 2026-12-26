@@ -13,6 +13,8 @@ namespace Core.Dtos
 
         public decimal Amount { get; set; }
 
+        public string Currency { get; set; }
+
         public override Tax ToModel()
         {
             return new Tax
@@ -21,6 +23,7 @@ namespace Core.Dtos
                 Name = Name,
                 Description = Description,
                 Amount = Amount,
+                Currency = Currency,
                 CreatedAt = CreatedAt,
                 UpdatedAt = UpdatedAt,
             };

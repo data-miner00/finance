@@ -24,6 +24,7 @@ namespace Core.Repositories
             var parameters = new DynamicParameters();
             parameters.Add("Name", entity.Name);
             parameters.Add("Amount", entity.Amount);
+            parameters.Add("Currency", entity.Currency);
             parameters.Add("Description", entity.Description);
 
             using var connection = this.connectionFactory.CreateConnection();
@@ -54,7 +55,7 @@ namespace Core.Repositories
             cancellationToken.ThrowIfCancellationRequested();
 
             var command = new CommandDefinition(
-                "SELECT [Id], [Name], [Description], [Amount], [CreatedAt], [UpdatedAt] FROM Taxes;");
+                "SELECT [Id], [Name], [Description], [Amount], [Currency], [CreatedAt], [UpdatedAt] FROM Taxes;");
 
             using var connection = this.connectionFactory.CreateConnection();
             var dtos = await connection.QueryAsync<TaxDto>(command);
@@ -70,7 +71,7 @@ namespace Core.Repositories
                 return null;
             }
 
-            var query = "SELECT [Id], [Name], [Description], [Amount], [CreatedAt], [UpdatedAt] FROM [dbo].[Taxes] WHERE [Id] = @Id;";
+            var query = "SELECT [Id], [Name], [Description], [Amount], [Currency], [CreatedAt], [UpdatedAt] FROM [dbo].[Taxes] WHERE [Id] = @Id;";
 
             using var connection = this.connectionFactory.CreateConnection();
             var dto = await connection.QueryFirstOrDefaultAsync<TaxDto>(query, new { Id = guid });
@@ -86,6 +87,7 @@ namespace Core.Repositories
             parameters.Add("Id", Guid.Parse(entity.Id), DbType.Guid);
             parameters.Add("Name", entity.Name);
             parameters.Add("Amount", entity.Amount);
+            parameters.Add("Currency", entity.Currency);
             parameters.Add("Description", entity.Description);
 
             using var connection = this.connectionFactory.CreateConnection();

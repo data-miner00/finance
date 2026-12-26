@@ -6,6 +6,7 @@
 CREATE PROCEDURE [dbo].[usp_AddTax]
 	@Name NVARCHAR(50),
 	@Amount MONEY,
+	@Currency NCHAR(3),
 	@Description NVARCHAR(255) = NULL
 AS
 BEGIN
@@ -16,6 +17,7 @@ BEGIN
 	(
 		[Name],
 		[Amount],
+		[Currency],
 		[Description]
 	)
 	OUTPUT inserted.Id INTO @OutputTable
@@ -23,6 +25,7 @@ BEGIN
 	(
 		@Name,
 		@Amount,
+		@Currency,
 		@Description
 	);
 
@@ -31,6 +34,7 @@ BEGIN
 		[Name],
 		[Description],
 		[Amount],
+		[Currency],
 		[CreatedAt],
 		[UpdatedAt]
 	FROM [dbo].[Taxes] l
