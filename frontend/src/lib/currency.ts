@@ -8,6 +8,10 @@ export type ExchangeRate = {
 	setAt: Date;
 };
 
+export type CurrencyAmount = { currency: string; amount: number };
+
+export type ConvertedTotal = { total: number; parts: CurrencyAmount[] };
+
 const EXCHANGE_RATE_PREFIX = 'exchangeRate';
 
 export function exchangeRateKey(from: string, to: string): string {
@@ -75,11 +79,47 @@ export function defaultAndRecentCurrencies(
 	return [defaultCurrency, ...foreignCurrenciesIn(recent, defaultCurrency)];
 }
 
-export function totalInCurrency(
-	records: { currency: string; amount: number }[],
-	currency: string
-): number {
+export function totalInCurrency(records: CurrencyAmount[], currency: string): number {
 	return records.filter((r) => r.currency === currency).reduce((total, r) => total + r.amount, 0);
+}
+
+export function convertedTotal(
+	records: CurrencyAmount[],
+	rates: ExchangeRate[],
+	defaultCurrency: string
+): ConvertedTotal {
+	const parts: CurrencyAmount[] = [];
+	let total = 0;
+	for (const currency of [defaultCurrency, ...foreignCurrenciesIn(records, defaultCurrency)]) {
+		const isDefault = currency === defaultCurrency;
+		const rate = isDefault ? 1 : findExchangeRate(rates, currency, defaultCurrency)?.rate;
+		const amount = roundToCents(totalInCurrency(records, currency));
+		if (rate === undefined || amount === 0) continue;
+		parts.push({ currency, amount });
+		total += amount * rate;
+	}
+	return { total: roundToCents(total), parts };
+}
+
+export function exchangeRatesFor(
+	records: CurrencyAmount[],
+	rates: ExchangeRate[],
+	defaultCurrency: string
+): { usedRates: ExchangeRate[]; missingCurrencies: string[] } {
+	const nonZero = records.filter((r) => r.amount !== 0);
+	const usedRates: ExchangeRate[] = [];
+	const missingCurrencies: string[] = [];
+	for (const currency of foreignCurrenciesIn(nonZero, defaultCurrency)) {
+		const rate = findExchangeRate(rates, currency, defaultCurrency);
+		if (rate) usedRates.push(rate);
+		else missingCurrencies.push(currency);
+	}
+	return { usedRates, missingCurrencies };
+}
+
+function roundToCents(amount: number): number {
+	const cents = Math.round(amount * 100);
+	return cents === 0 ? 0 : cents / 100;
 }
 
 // Database timestamps are UTC but arrive without a zone.

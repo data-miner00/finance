@@ -8,14 +8,22 @@
 	type Props = {
 		description: string;
 		value: string;
+		breakdown?: string;
 		trendDirection?: 'up' | 'down';
 		badgeText?: string;
 		footerText?: string;
 		footerSubText?: string;
 	};
 
-	let { description, value, trendDirection, badgeText, footerText, footerSubText }: Props =
-		$props();
+	let {
+		description,
+		value,
+		breakdown,
+		trendDirection,
+		badgeText,
+		footerText,
+		footerSubText
+	}: Props = $props();
 </script>
 
 <Card.Root class="@container/card">
@@ -24,6 +32,9 @@
 		<Card.Title class="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
 			{value}
 		</Card.Title>
+		{#if breakdown}
+			<div class="col-span-full text-sm text-muted-foreground tabular-nums">{breakdown}</div>
+		{/if}
 		{#if badgeText}
 			<Card.Action>
 				<Badge variant="outline">

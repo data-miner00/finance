@@ -1,65 +1,61 @@
 <script lang="ts">
 	import { calculatePercentageChange, formatCurrency, isCurrentMonth, isLastMonth } from '$lib';
+	import MissingRatesWarning from '$lib/components/custom/currency/missing-rates-warning.svelte';
 	import StatCard from '$lib/components/stat-card.svelte';
+	import {
+		type ConvertedTotal,
+		type CurrencyAmount,
+		convertedTotal,
+		exchangeRatesFor
+	} from '$lib/currency';
 	import { AccountType } from '$lib/services';
 	import { appState } from '$lib/states.svelte';
 
-	// Derived: Total income for this month
-	let totalIncomeThisMonth = $derived(
-		appState.incomes
-			.filter((income) => isCurrentMonth(income.createdAt))
-			.reduce((sum, income) => sum + income.amount, 0)
-	);
+	let defaultCurrency = $derived(appState.settings.defaultCurrency);
+	let exchangeRates = $derived(appState.settings.exchangeRates);
 
-	// Derived: Total income for last month
-	let totalIncomeLastMonth = $derived(
-		appState.incomes
-			.filter((income) => isLastMonth(income.createdAt))
-			.reduce((sum, income) => sum + income.amount, 0)
+	let incomesThisMonth = $derived(
+		appState.incomes.filter((income) => isCurrentMonth(income.actionedAt ?? income.createdAt))
 	);
-
-	// Derived: Total expense for this month
-	let totalExpenseThisMonth = $derived(
-		appState.expenses
-			.filter((expense) => isCurrentMonth(expense.actionedAt ?? expense.createdAt))
-			.reduce((sum, expense) => sum + expense.amount, 0)
+	let incomesLastMonth = $derived(
+		appState.incomes.filter((income) => isLastMonth(income.actionedAt ?? income.createdAt))
 	);
-
-	// Derived: Total expense for last month
-	let totalExpenseLastMonth = $derived(
-		appState.expenses
-			.filter((expense) => isLastMonth(expense.actionedAt ?? expense.createdAt))
-			.reduce((sum, expense) => sum + expense.amount, 0)
+	let expensesThisMonth = $derived(
+		appState.expenses.filter((expense) => isCurrentMonth(expense.actionedAt ?? expense.createdAt))
 	);
-
-	// Derived: Total accumulated savings (sum of all account balances)
-	let totalAccumulatedSavings = $derived(
+	let expensesLastMonth = $derived(
+		appState.expenses.filter((expense) => isLastMonth(expense.actionedAt ?? expense.createdAt))
+	);
+	let savings = $derived(
 		appState.accounts
 			.filter((account) => account.type !== AccountType.CreditCard)
-			.reduce((sum, account) => sum + account.balance, 0)
+			.map((account) => ({ currency: account.currency, amount: account.balance }))
 	);
 
-	// Derived: Total piggy bank amounts
-	let totalPiggyBankAmount = $derived(appState.piggyBanks.reduce((sum, pb) => sum + pb.amount, 0));
+	let savingsTotal = $derived(convert(savings));
 
-	// Derived: Left to spend (income - expense - piggy bank)
-	let leftToSpend = $derived(totalIncomeThisMonth - totalExpenseThisMonth);
-
-	// Derived: Left to spend last month
-	let leftToSpendLastMonth = $derived(totalIncomeLastMonth - totalExpenseLastMonth);
-
-	// Derived: Calculate percentage changes
-	let incomeChangePercent = $derived(
-		calculatePercentageChange(totalIncomeThisMonth, totalIncomeLastMonth)
-	);
-	let expenseChangePercent = $derived(
-		calculatePercentageChange(totalExpenseThisMonth, totalExpenseLastMonth)
-	);
-	let leftToSpendChangePercent = $derived(
-		calculatePercentageChange(leftToSpend, leftToSpendLastMonth)
+	let { usedRates, missingCurrencies } = $derived(
+		exchangeRatesFor(
+			[
+				...incomesThisMonth,
+				...incomesLastMonth,
+				...expensesThisMonth,
+				...expensesLastMonth,
+				...savings
+			],
+			exchangeRates,
+			defaultCurrency
+		)
 	);
 
-	// Helper function to get trend description
+	function convert(records: CurrencyAmount[]): ConvertedTotal {
+		return convertedTotal(records, exchangeRates, defaultCurrency);
+	}
+
+	function subtract(incomes: CurrencyAmount[], expenses: CurrencyAmount[]): CurrencyAmount[] {
+		return [...incomes, ...expenses.map(({ currency, amount }) => ({ currency, amount: -amount }))];
+	}
+
 	function getTrendDescription(percentChange: number): { icon: 'up' | 'down'; text: string } {
 		if (percentChange > 0) {
 			return { icon: 'up', text: `Up ${Math.abs(percentChange).toFixed(1)}% this month` };
@@ -69,44 +65,87 @@
 		return { icon: 'up', text: 'No change this month' };
 	}
 
-	function fmt(amount: number): string {
-		return formatCurrency(amount, appState.settings.defaultCurrency);
+	function formatBreakdown({ parts }: ConvertedTotal): string | undefined {
+		if (parts.every((part) => part.currency === defaultCurrency)) return undefined;
+		return parts
+			.map(({ currency, amount }, index) => {
+				if (index === 0) return formatCurrency(amount, currency);
+				return `${amount < 0 ? '-' : '+'} ${formatCurrency(Math.abs(amount), currency)}`;
+			})
+			.join(' ');
+	}
+
+	function formatSetDate(date: Date): string {
+		const isThisYear = date.getFullYear() === new Date().getFullYear();
+		return date.toLocaleDateString('en-MY', {
+			day: 'numeric',
+			month: 'short',
+			year: isThisYear ? undefined : 'numeric'
+		});
 	}
 </script>
 
-<div
-	class="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card"
->
+{#snippet trendCard(card: {
+	description: string;
+	thisMonth: CurrencyAmount[];
+	lastMonth: CurrencyAmount[];
+})}
+	{@const current = convert(card.thisMonth)}
+	{@const previous = convert(card.lastMonth)}
+	{@const change = calculatePercentageChange(current.total, previous.total)}
+	{@const trend = getTrendDescription(change)}
 	<StatCard
-		description="Income"
-		value={fmt(totalIncomeThisMonth)}
-		trendDirection={getTrendDescription(incomeChangePercent).icon}
-		badgeText="{incomeChangePercent > 0 ? '+' : ''}{incomeChangePercent.toFixed(1)}%"
-		footerText={getTrendDescription(incomeChangePercent).text}
-		footerSubText="vs {fmt(totalIncomeLastMonth)} last month"
+		description={card.description}
+		value={formatCurrency(current.total, defaultCurrency)}
+		breakdown={formatBreakdown(current)}
+		trendDirection={trend.icon}
+		badgeText="{change > 0 ? '+' : ''}{change.toFixed(1)}%"
+		footerText={trend.text}
+		footerSubText="vs {formatCurrency(previous.total, defaultCurrency)} last month"
 	/>
-	<StatCard
-		description="Spending"
-		value={fmt(totalExpenseThisMonth)}
-		trendDirection={getTrendDescription(expenseChangePercent).icon}
-		badgeText="{expenseChangePercent > 0 ? '+' : ''}{expenseChangePercent.toFixed(1)}%"
-		footerText={getTrendDescription(expenseChangePercent).text}
-		footerSubText="vs {fmt(totalExpenseLastMonth)} last month"
-	/>
-	<StatCard
-		description="Savings"
-		value={fmt(totalAccumulatedSavings)}
-		trendDirection="up"
-		badgeText="Current Total"
-		footerText="Accumulated over time"
-		footerSubText="Across all accounts"
-	/>
-	<StatCard
-		description="Left to Spend"
-		value={fmt(leftToSpend)}
-		trendDirection={getTrendDescription(leftToSpendChangePercent).icon}
-		badgeText="{leftToSpendChangePercent > 0 ? '+' : ''}{leftToSpendChangePercent.toFixed(1)}%"
-		footerText={getTrendDescription(leftToSpendChangePercent).text}
-		footerSubText="vs {fmt(leftToSpendLastMonth)} last month"
-	/>
+{/snippet}
+
+<MissingRatesWarning currencies={missingCurrencies} />
+
+<div class="flex flex-col gap-3">
+	<div
+		class="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card"
+	>
+		{@render trendCard({
+			description: 'Income',
+			thisMonth: incomesThisMonth,
+			lastMonth: incomesLastMonth
+		})}
+		{@render trendCard({
+			description: 'Spending',
+			thisMonth: expensesThisMonth,
+			lastMonth: expensesLastMonth
+		})}
+		<StatCard
+			description="Savings"
+			value={formatCurrency(savingsTotal.total, defaultCurrency)}
+			breakdown={formatBreakdown(savingsTotal)}
+			trendDirection="up"
+			badgeText="Current Total"
+			footerText="Accumulated over time"
+			footerSubText="Across all accounts"
+		/>
+		{@render trendCard({
+			description: 'Left to Spend',
+			thisMonth: subtract(incomesThisMonth, expensesThisMonth),
+			lastMonth: subtract(incomesLastMonth, expensesLastMonth)
+		})}
+	</div>
+
+	{#if usedRates.length > 0}
+		<p class="px-4 text-sm text-muted-foreground lg:px-6">
+			Converted at
+			{usedRates
+				.map(
+					({ from, to, rateText, setAt }) =>
+						`1 ${from} = ${rateText} ${to}, set ${formatSetDate(setAt)}`
+				)
+				.join(' · ')}
+		</p>
+	{/if}
 </div>

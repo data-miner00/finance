@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
-	import { Toaster } from 'svelte-sonner';
+	import { Toaster, toast } from 'svelte-sonner';
 
 	import favicon from '$lib/assets/favicon.svg';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
@@ -34,6 +34,11 @@
 	let { children } = $props();
 
 	onMount(async () => {
+		try {
+			appState.settings = parseSettings(await getSettings());
+		} catch {
+			toast.error('Failed to load settings. Using the defaults for now.');
+		}
 		appState.expenses = await getExpenses();
 		appState.accounts = await getAccounts();
 		appState.incomes = await getIncomes();
@@ -41,7 +46,6 @@
 		appState.piggyBanks = await getPiggyBanks();
 		appState.taxes = await getTaxes();
 		appState.profile = await getProfile();
-		appState.settings = parseSettings(await getSettings());
 		appState.categories = await getCategories();
 		appState.knownLocations = Array.from(
 			new Set(appState.expenses.map((e) => e.location || '').filter((l) => !!l))
