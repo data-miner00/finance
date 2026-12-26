@@ -2,7 +2,7 @@
 
 This is a personal self-hosted finance application.
 
-- `backend` is a C# .NET 10 WebApi server backed by SQL Server via Dapper + stored procedures/views (not Entity Framework).
+- `backend` is a C# .NET 11 WebApi server backed by SQL Server via Dapper + stored procedures/views (not Entity Framework).
 - `frontend` is a web client written in SvelteKit (Svelte 5 runes) using [shadcn-svelte](https://shadcn-svelte.com/llms.txt) for UI components.
 - `backend/Database` is a SQL Server Database Project (`.sqlproj`) — the source of truth for tables, stored procedures, and views.
 - `backend/Provisioning` is a standalone console app that provisions the database schema and seeds default data on a fresh environment.

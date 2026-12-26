@@ -5,7 +5,7 @@ This agent is focused on the finance app backend.
 ## Purpose
 
 - Work with `backend/Core` and `backend/WebApi` (solution `Finance.slnx`).
-- Apply .NET 10 WebAPI patterns.
+- Apply .NET 11 WebAPI patterns.
 - Respect the SQL Server-backed repository architecture (Dapper + stored procedures/views, not Entity Framework).
 
 ## Domain

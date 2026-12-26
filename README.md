@@ -7,7 +7,7 @@ A personal self-hosted finance application for tracking accounts, income, expens
 | Layer    | Stack                                                                            |
 | -------- | -------------------------------------------------------------------------------- |
 | Frontend | SvelteKit (Svelte 5), TypeScript, Tailwind CSS, shadcn-svelte                    |
-| Backend  | C# .NET 10 WebApi, Dapper                                                        |
+| Backend  | C# .NET 11 WebApi, Dapper                                                        |
 | Database | SQL Server, schema managed as a SQL Server Database Project (`backend/Database`) |
 
 ## Repository layout
@@ -28,7 +28,7 @@ See [`CLAUDE.md`](./CLAUDE.md) for a deeper architecture walkthrough (repository
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - [Node.js 22+](https://nodejs.org/) and npm
 - Docker (for local SQL Server via `docker-compose`)
 - A way to deploy the `backend/Database` SQL project schema (Visual Studio with SQL Server Data Tools, or Azure Data Studio's schema compare) — required once per fresh database
