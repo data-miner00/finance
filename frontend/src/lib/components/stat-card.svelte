@@ -30,7 +30,7 @@
 	<Card.Header>
 		<Card.Description>{description}</Card.Description>
 		<Card.Title
-			class="col-span-full row-start-2 text-2xl font-semibold tabular-nums @[250px]/card:text-3xl"
+			class="col-span-full row-start-2 text-base font-semibold whitespace-nowrap tabular-nums @[200px]/card:text-2xl @[250px]/card:text-3xl"
 		>
 			{value}
 		</Card.Title>

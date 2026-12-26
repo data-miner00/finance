@@ -12,6 +12,7 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
+	import { BUDGET_CURRENCY } from '$lib/constants/currencies';
 	import { updateCategory } from '$lib/services';
 	import { appState } from '$lib/states.svelte';
 
@@ -85,7 +86,7 @@
 	>
 		<StatCard
 			description="Total Budgeted"
-			value={formatCurrency(totalBudgeted)}
+			value={formatCurrency(totalBudgeted, BUDGET_CURRENCY)}
 			badgeText="Monthly"
 			trendDirection="up"
 			footerText="Across budgeted categories"
@@ -94,7 +95,7 @@
 
 		<StatCard
 			description="Total Spent This Month"
-			value={formatCurrency(totalSpent)}
+			value={formatCurrency(totalSpent, BUDGET_CURRENCY)}
 			badgeText="Actual"
 			trendDirection={totalSpent > totalBudgeted ? 'down' : 'up'}
 			footerText="Actual spend so far"
@@ -103,7 +104,7 @@
 
 		<StatCard
 			description="Remaining"
-			value={formatCurrency(totalRemaining)}
+			value={formatCurrency(totalRemaining, BUDGET_CURRENCY)}
 			badgeText="Remaining"
 			trendDirection={totalRemaining < 0 ? 'down' : 'up'}
 			footerText={totalRemaining < 0 ? 'Over budget' : 'Left to spend'}

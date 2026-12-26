@@ -1,7 +1,7 @@
 // place files you want to import through the `$lib` alias in this folder.
 import { toast } from 'svelte-sonner';
 
-export function formatCurrency(amount: number, currency: string = 'MYR'): string {
+export function formatCurrency(amount: number, currency: string): string {
 	return new Intl.NumberFormat('en-MY', {
 		style: 'currency',
 		currency

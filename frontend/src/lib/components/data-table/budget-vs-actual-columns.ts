@@ -5,6 +5,7 @@ import type { BudgetRow } from '$lib/budget';
 import { getCategoryIcon } from '$lib/category-icons';
 import DataTableSortButton from '$lib/components/custom/table-common/data-table-sort-button.svelte';
 import { renderComponent } from '$lib/components/ui/data-table';
+import { BUDGET_CURRENCY } from '$lib/constants/currencies';
 
 import BudgetVsActualStatus from './budget-vs-actual-status.svelte';
 
@@ -36,17 +37,17 @@ export const columns: ColumnDef<BudgetRow>[] = [
 	{
 		id: 'budgetAmount',
 		header: 'Budgeted',
-		accessorFn: (row) => formatCurrency(row.budgetAmount)
+		accessorFn: (row) => formatCurrency(row.budgetAmount, BUDGET_CURRENCY)
 	},
 	{
 		id: 'spent',
 		header: 'Spent',
-		accessorFn: (row) => formatCurrency(row.spent)
+		accessorFn: (row) => formatCurrency(row.spent, BUDGET_CURRENCY)
 	},
 	{
 		id: 'remaining',
 		header: 'Remaining',
-		accessorFn: (row) => formatCurrency(row.remaining)
+		accessorFn: (row) => formatCurrency(row.remaining, BUDGET_CURRENCY)
 	},
 	{
 		id: 'status',

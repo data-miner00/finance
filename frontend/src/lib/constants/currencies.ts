@@ -43,3 +43,5 @@ export const CURRENCY_LABELS: Record<CurrencyCode, string> = {
 };
 
 export const DEFAULT_CURRENCY: CurrencyCode = 'MYR';
+
+export const BUDGET_CURRENCY: CurrencyCode = 'MYR';
