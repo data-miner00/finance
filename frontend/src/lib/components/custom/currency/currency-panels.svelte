@@ -7,9 +7,15 @@
 		currencies: string[];
 		moneyCards: Snippet<[currency: string]>;
 		sharedCards: Snippet;
+		sharedGridClass?: string;
 	};
 
-	let { currencies, moneyCards, sharedCards }: Props = $props();
+	let {
+		currencies,
+		moneyCards,
+		sharedCards,
+		sharedGridClass = 'grid-cols-2 *:only:col-span-2 lg:grid-cols-4 lg:*:only:col-span-1'
+	}: Props = $props();
 
 	const cardStyles =
 		'*:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card';
@@ -30,9 +36,7 @@
 	</div>
 {/if}
 
-<div
-	class="grid grid-cols-2 gap-4 px-4 *:only:col-span-2 lg:grid-cols-4 lg:px-6 lg:*:only:col-span-1 {cardStyles}"
->
+<div class="grid gap-4 px-4 lg:px-6 {sharedGridClass} {cardStyles}">
 	{#if currencies.length === 1}
 		{@render moneyCards(currencies[0])}
 	{/if}

@@ -112,6 +112,29 @@ export function convertRecords<T extends CurrencyAmount>(
 	});
 }
 
+export function convertTotalTo(
+	records: CurrencyAmount[],
+	currency: string,
+	rates: ExchangeRate[],
+	defaultCurrency: string
+): { total: number; missingCurrencies: string[] } {
+	const ownTotal = totalInCurrency(records, currency);
+	const foreign = records.filter((r) => r.currency !== currency && r.amount !== 0);
+	const { missingCurrencies } = exchangeRatesFor(foreign, rates, defaultCurrency);
+	const rate = rateToDefault(currency, rates, defaultCurrency);
+	if (foreign.length > 0 && rate === undefined) {
+		return {
+			total: roundToCents(ownTotal),
+			missingCurrencies: [...missingCurrencies, currency].sort()
+		};
+	}
+	const foreignTotal = totalInCurrency(
+		convertRecords(foreign, rates, defaultCurrency),
+		defaultCurrency
+	);
+	return { total: roundToCents(ownTotal + foreignTotal / (rate ?? 1)), missingCurrencies };
+}
+
 export function netByCurrency(
 	incomes: CurrencyAmount[],
 	expenses: CurrencyAmount[],

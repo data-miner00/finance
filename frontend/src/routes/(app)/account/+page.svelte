@@ -2,9 +2,11 @@
 	import { onMount } from 'svelte';
 
 	import { formatCurrency } from '$lib';
+	import CurrencyPanels from '$lib/components/custom/currency/currency-panels.svelte';
 	import DataTable from '$lib/components/data-table-revamp.svelte';
 	import StatCard from '$lib/components/stat-card.svelte';
-	import { AccountType } from '$lib/services';
+	import { convertTotalTo, foreignCurrenciesIn, totalInCurrency } from '$lib/currency';
+	import { type Account, AccountType } from '$lib/services';
 	import { appState } from '$lib/states.svelte';
 
 	import { type AccountRow, columns } from './data-table/column';
@@ -14,37 +16,46 @@
 		appState.currentPage = 'account';
 	});
 
-	let totalAccumulatedSavings = $derived(
-		appState.accounts
-			.filter((account) => account.type !== AccountType.CreditCard)
-			.reduce((sum, account) => sum + account.balance, 0)
-	);
+	let defaultCurrency = $derived(appState.settings.defaultCurrency);
+	let currencies = $derived.by(() => {
+		const foreign = foreignCurrenciesIn(appState.accounts, defaultCurrency);
+		const usesDefault = appState.accounts.some((a) => a.currency === defaultCurrency);
+		return usesDefault || foreign.length === 0 ? [defaultCurrency, ...foreign] : foreign;
+	});
 
-	let totalCreditCardBills = $derived(
-		appState.accounts
-			.filter((account) => account.type === AccountType.CreditCard)
-			.reduce((sum, account) => sum + account.balance, 0)
-	);
+	let usesManyCurrencies = $derived(currencies.length > 1);
 
-	function getYearToDateSpend(accountId: string): number {
+	function getTotalBalance(currency: string, isIncluded: (account: Account) => boolean): number {
+		return totalInCurrency(
+			appState.accounts
+				.filter(isIncluded)
+				.map((account) => ({ currency: account.currency, amount: account.balance })),
+			currency
+		);
+	}
+
+	function getYearToDateSpend(account: Account) {
 		const currentYear = new Date().getFullYear();
-		return appState.expenses
-			.filter(
+		return convertTotalTo(
+			appState.expenses.filter(
 				(expense) =>
-					expense.accountId === accountId &&
+					expense.accountId === account.id &&
 					new Date(expense.actionedAt ?? expense.createdAt).getFullYear() === currentYear
-			)
-			.reduce((sum, expense) => sum + expense.amount, 0);
+			),
+			account.currency,
+			appState.settings.exchangeRates,
+			defaultCurrency
+		);
 	}
 
 	let accountRows = $derived<AccountRow[]>(
 		appState.accounts.map((account) => {
-			const spentThisYear = getYearToDateSpend(account.id);
+			const { total: spentThisYear, missingCurrencies } = getYearToDateSpend(account);
 			const annualSpendProgress =
 				account.annualSpendTarget != null && account.annualSpendTarget > 0
 					? (spentThisYear / account.annualSpendTarget) * 100
 					: null;
-			return { ...account, spentThisYear, annualSpendProgress };
+			return { ...account, spentThisYear, annualSpendProgress, missingCurrencies };
 		})
 	);
 </script>
@@ -59,36 +70,49 @@
 		</div>
 	</div>
 
-	<div
-		class="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card"
+	<CurrencyPanels
+		{currencies}
+		sharedGridClass="grid-cols-1 @xl/main:grid-cols-2 @5xl/main:grid-cols-4"
 	>
-		<StatCard
-			description="Savings"
-			value={formatCurrency(totalAccumulatedSavings)}
-			badgeText="Current Total"
-			trendDirection="up"
-			footerText="Accumulated over time"
-			footerSubText="Across all accounts"
-		/>
+		{#snippet moneyCards(currency)}
+			<StatCard
+				description="Savings"
+				value={formatCurrency(
+					getTotalBalance(currency, (account) => account.type !== AccountType.CreditCard),
+					currency
+				)}
+				badgeText="Current Total"
+				trendDirection="up"
+				footerText="Accumulated over time"
+				footerSubText={usesManyCurrencies ? `Across ${currency} accounts` : 'Across all accounts'}
+			/>
 
-		<StatCard
-			description="Credit Card Bills"
-			value={formatCurrency(totalCreditCardBills)}
-			badgeText="Current Bill"
-			trendDirection="up"
-			footerText="Accumulated over time"
-			footerSubText="Across credit cards"
-		/>
+			<StatCard
+				description="Credit Card Bills"
+				value={formatCurrency(
+					getTotalBalance(currency, (account) => account.type === AccountType.CreditCard),
+					currency
+				)}
+				badgeText="Current Bill"
+				trendDirection="up"
+				footerText="Accumulated over time"
+				footerSubText={usesManyCurrencies
+					? `Across ${currency} credit cards`
+					: 'Across credit cards'}
+			/>
+		{/snippet}
 
-		<StatCard
-			description="Total Accounts"
-			value={appState.accounts.length + ' Accounts'}
-			badgeText="Accounts"
-			trendDirection="up"
-			footerText="Count YTD"
-			footerSubText="Across all accounts"
-		/>
-	</div>
+		{#snippet sharedCards()}
+			<StatCard
+				description="Total Accounts"
+				value={appState.accounts.length + ' Accounts'}
+				badgeText="Accounts"
+				trendDirection="up"
+				footerText="Count YTD"
+				footerSubText="Across all accounts"
+			/>
+		{/snippet}
+	</CurrencyPanels>
 
 	<div class="px-4 lg:px-6">
 		<DataTable data={accountRows} {columns} />

@@ -12,6 +12,8 @@ export type AccountRow = Account & {
 	spentThisYear: number;
 	/** Progress toward `annualSpendTarget` as a percentage, or `null` when no target is set. */
 	annualSpendProgress: number | null;
+	/** Currencies whose missing exchange rate left spending out of `spentThisYear`. */
+	missingCurrencies: string[];
 };
 
 export const columns: ColumnDef<AccountRow>[] = [
@@ -63,19 +65,22 @@ export const columns: ColumnDef<AccountRow>[] = [
 		id: 'annualSpendTarget',
 		header: 'Annual Spend Target',
 		accessorFn: (row) =>
-			row.annualSpendTarget != null ? formatCurrency(row.annualSpendTarget) : '—'
+			row.annualSpendTarget != null ? formatCurrency(row.annualSpendTarget, row.currency) : '—'
 	},
 	{
 		id: 'spentThisYear',
 		header: 'Spent YTD',
-		accessorFn: (row) => (row.annualSpendTarget != null ? formatCurrency(row.spentThisYear) : '—')
+		accessorFn: (row) =>
+			row.annualSpendTarget != null ? formatCurrency(row.spentThisYear, row.currency) : '—'
 	},
 	{
 		id: 'annualSpendStatus',
 		header: 'Goal Status',
 		cell: ({ row }) => {
-			const progress = row.original.annualSpendProgress;
-			return progress != null ? renderComponent(DataTableStatus, { progress }) : '—';
+			const { annualSpendProgress: progress, missingCurrencies } = row.original;
+			return progress != null
+				? renderComponent(DataTableStatus, { progress, missingCurrencies })
+				: '—';
 		}
 	},
 	{
