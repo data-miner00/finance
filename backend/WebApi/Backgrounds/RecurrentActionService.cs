@@ -138,7 +138,7 @@ public class RecurrentActionService : BackgroundService
                     {
                         Type = $"Recurring{entityTypeName}Processed",
                         Title = $"Recurring {entityTypeLower} added",
-                        Message = $"Recurring {entityTypeLower} \"{action.Name}\" of {action.Amount:C} was added for {occurrenceDate:d}.",
+                        Message = $"Recurring {entityTypeLower} \"{action.Name}\" of {action.Currency} {action.Amount:N2} was added for {occurrenceDate:d}.",
                         EntityType = entityTypeName,
                         EntityId = createdEntity.Id,
                     }, stoppingToken);

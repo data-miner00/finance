@@ -11,6 +11,7 @@ namespace Core.Services
     {
         private const string BudgetNearLimitType = "BudgetNearLimit";
         private const string BudgetOverBudgetType = "BudgetOverBudget";
+        private const string BudgetCurrency = "MYR";
         private const decimal NearLimitRatio = 0.8m;
 
         private readonly CategoryRepository categoryRepository;
@@ -60,8 +61,8 @@ namespace Core.Services
                     Type = type,
                     Title = isOverBudget ? "Over budget" : "Near budget limit",
                     Message = isOverBudget
-                        ? $"You've spent {status.SpentThisMonth:C} in \"{status.CategoryName}\" this month, over your {status.BudgetAmount:C} budget."
-                        : $"You've spent {status.SpentThisMonth:C} of your {status.BudgetAmount:C} budget in \"{status.CategoryName}\" this month.",
+                        ? $"You've spent {BudgetCurrency} {status.SpentThisMonth:N2} in \"{status.CategoryName}\" this month, over your {BudgetCurrency} {status.BudgetAmount:N2} budget."
+                        : $"You've spent {BudgetCurrency} {status.SpentThisMonth:N2} of your {BudgetCurrency} {status.BudgetAmount:N2} budget in \"{status.CategoryName}\" this month.",
                     EntityType = "Category",
                     EntityId = status.CategoryId,
                 }, cancellationToken);
