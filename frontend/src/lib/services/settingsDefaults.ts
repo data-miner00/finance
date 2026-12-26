@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY } from '$lib/constants/currencies';
+import { type ExchangeRate, parseExchangeRates } from '$lib/currency';
 
 import type { Setting } from './types';
 
@@ -9,6 +10,7 @@ export interface KnownSettings {
 	enableBudget: boolean;
 	defaultCurrency: string;
 	enableTablePagination: boolean;
+	exchangeRates: ExchangeRate[];
 }
 
 export const DEFAULT_SETTINGS: KnownSettings = {
@@ -17,7 +19,8 @@ export const DEFAULT_SETTINGS: KnownSettings = {
 	enablePiggyBank: true,
 	enableBudget: true,
 	defaultCurrency: DEFAULT_CURRENCY,
-	enableTablePagination: true
+	enableTablePagination: true,
+	exchangeRates: []
 };
 
 const KEYS = {
@@ -46,11 +49,14 @@ export function parseSettings(raw: Setting[]): KnownSettings {
 		enableTablePagination: parseBoolOrDefault(
 			map.get(KEYS.enableTablePagination),
 			DEFAULT_SETTINGS.enableTablePagination
-		)
+		),
+		exchangeRates: parseExchangeRates(raw)
 	};
 }
 
-export function toSettingsValues(partial: Partial<KnownSettings>): Record<string, string> {
+export function toSettingsValues(
+	partial: Partial<Omit<KnownSettings, 'exchangeRates'>>
+): Record<string, string> {
 	const values: Record<string, string> = {};
 	if (partial.pieChartDisplayTop !== undefined) {
 		values[KEYS.pieChartDisplayTop] = String(partial.pieChartDisplayTop);
